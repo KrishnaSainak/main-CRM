@@ -1,0 +1,3466 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rainbow Laundry Services - System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.0/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --primary-bg: #3a6c67;
+            --accent-gold: #f2d595;
+            --text-light: #e2e8f0;
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--primary-bg);
+            background-image: radial-gradient(circle at 10% 10%, rgba(255, 255, 255, 0.05), transparent 60%),
+                radial-gradient(circle at 90% 80%, rgba(47, 86, 82, 0.5), transparent 70%);
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        body.logged-in {
+            background-image: radial-gradient(ellipse at 30% 30%, rgba(242, 213, 149, 0.15) 0%, transparent 40%),
+                radial-gradient(ellipse at 70% 70%, rgba(130, 196, 189, 0.15) 0%, transparent 40%);
+            background-size: 200% 200%;
+            animation: peacock-shimmer 20s infinite linear;
+        }
+
+        @keyframes peacock-shimmer {
+            0% {
+                background-position: 0% 0%;
+            }
+
+            100% {
+                background-position: 100% 100%;
+            }
+        }
+
+        main {
+            flex-grow: 1;
+            padding-bottom: 280px;
+            box-sizing: border-box;
+            width: 100%;
+        }
+
+
+        .main-header {
+            background-color: #2f5652;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .main-header h1 {
+            color: var(--accent-gold);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-heading {
+            color: var(--accent-gold);
+            letter-spacing: 0.025em;
+        }
+
+        .service-card {
+            background-color: rgba(47, 86, 82, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(242, 213, 149, 0.3);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            border-radius: 0.75rem;
+        }
+
+        .service-card:hover {
+            transform: translateY(-5px);
+            background-color: rgba(47, 86, 82, 0.8);
+            border-color: var(--accent-gold);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3), 0 0 25px rgba(242, 213, 149, 0.1);
+        }
+
+        #history-list-container .service-card {
+            cursor: pointer;
+        }
+
+        #service-grid .service-card,
+        #category-grid .service-card {
+            cursor: pointer;
+        }
+
+        #item-list .service-card {
+            cursor: default;
+        }
+
+
+        .icon-display {
+            font-size: 2.5rem;
+            color: var(--accent-gold);
+        }
+
+        .quantity-btn,
+        .add-item-btn {
+            background-color: var(--accent-gold);
+            color: var(--primary-bg);
+            transition: all 0.1s ease;
+            cursor: pointer;
+            border-radius: 9999px;
+        }
+
+        .add-item-btn {
+            border-radius: 0.5rem;
+        }
+
+        .add-item-btn:disabled,
+        #save-photo-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .quantity-btn:active,
+        .add-item-btn:active {
+            transform: scale(0.9);
+        }
+
+        .quantity-btn i {
+            font-size: 1.25rem;
+        }
+
+        #checkout-button {
+            background: linear-gradient(45deg, var(--accent-gold), #e0c283);
+            color: var(--primary-bg);
+            cursor: pointer;
+            border-radius: 0.5rem;
+        }
+
+        #checkout-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #order-summary {
+            background-color: rgba(47, 86, 82, 0.8);
+            backdrop-filter: blur(10px);
+            border-top: 2px solid var(--accent-gold);
+            flex-shrink: 0;
+        }
+
+        .photo-thumbnail-wrapper {
+            position: relative;
+            width: 64px;
+            height: 64px;
+        }
+
+        .photo-thumbnail {
+            width: 100%;
+            height: 100%;
+            border-radius: 0.375rem;
+            object-fit: cover;
+            border: 2px solid var(--accent-gold);
+        }
+
+        .photo-thumbnail-placeholder {
+            width: 100%;
+            height: 100%;
+            border-radius: 0.375rem;
+            border: 2px dashed var(--accent-gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent-gold);
+            font-size: 1.75rem;
+            opacity: 0.6;
+        }
+
+        .photo-thumbnail-price {
+            position: absolute;
+            bottom: -1px;
+            left: -1px;
+            right: -1px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-align: center;
+            padding: 2px 0;
+            border-bottom-left-radius: 0.25rem;
+            border-bottom-right-radius: 0.25rem;
+        }
+
+        .photo-thumbnail-remove {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 24px;
+            height: 24px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            border: 2px solid white;
+            transition: all 0.2s ease;
+        }
+
+        .photo-thumbnail-remove:hover {
+            background-color: #dc2626;
+            transform: scale(1.1);
+        }
+
+        .starch-options {
+            margin-top: 8px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .starch-btn {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            border: 1px solid var(--accent-gold);
+            border-radius: 0.375rem;
+            color: var(--accent-gold);
+            background-color: transparent;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .starch-btn.selected {
+            background-color: var(--accent-gold);
+            color: var(--primary-bg);
+        }
+
+        .starch-btn:hover:not(.selected) {
+            background-color: rgba(242, 213, 149, 0.2);
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.25);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .pop-animation {
+            animation: pop 0.3s ease-out;
+        }
+
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-3px);
+            }
+
+            75% {
+                transform: translateX(3px);
+            }
+        }
+
+        .shake-animation {
+            animation: shake 0.3s ease-in-out;
+        }
+
+        .animated-card {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: cardFadeIn 0.5s ease-out forwards;
+        }
+
+        @keyframes cardFadeIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .sparkle-animation::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 200%;
+            padding-top: 200%;
+            border-radius: 50%;
+            background-image: radial-gradient(circle, var(--accent-gold) 0%, transparent 70%);
+            transform: translate(-50%, -50%) scale(0);
+            opacity: 0;
+            animation: sparkle 0.6s ease-out;
+        }
+
+        @keyframes sparkle {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+            }
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -1000px 0;
+            }
+
+            100% {
+                background-position: 1000px 0;
+            }
+        }
+
+        .shimmer-effect {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .shimmer-effect::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 100%;
+            background: linear-gradient(100deg,
+                    rgba(255, 255, 255, 0) 20%,
+                    rgba(255, 255, 255, 0.2) 50%,
+                    rgba(255, 255, 255, 0) 80%);
+            transform: skewX(-20deg);
+            animation: shimmer 3s infinite linear;
+        }
+
+        .screens-container {
+            display: flex;
+            transition: transform 0.3s ease-out;
+            /* Smoother transition */
+            width: 100%;
+        }
+
+        .ui-screen {
+            width: 100%;
+            flex-shrink: 0;
+            box-sizing: border-box;
+        }
+
+        .footer-input {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #FFFFFF;
+            border-radius: 0.5rem;
+        }
+
+        .footer-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .footer-input:focus {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: var(--accent-gold);
+        }
+
+        #date-picker-modal {
+            z-index: 110;
+        }
+
+        #date-picker-modal input[type="date"] {
+            color-scheme: dark;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #FFFFFF;
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.75rem;
+        }
+
+        #date-picker-modal input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1) brightness(0.9) sepia(1) saturate(5) hue-rotate(10deg);
+            cursor: pointer;
+        }
+
+        #negotiation-prompt-modal,
+        #negotiation-adjust-modal,
+        #order-success-modal {
+            z-index: 120;
+        }
+
+        #negotiation-adjust-modal input[type="number"] {
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #FFFFFF;
+            border-radius: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        #history-detail-modal {
+            z-index: 130;
+        }
+
+        #history-detail-modal-close-btn {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        body:not(.logged-in) header,
+        body:not(.logged-in) main,
+        body:not(.logged-in) footer {
+            display: none;
+        }
+
+        @keyframes peacock-login {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        #login-overlay {
+            background: linear-gradient(135deg, #3a6c67, #2f5652, #f2d595, #3a6c67);
+            background-size: 400% 400%;
+            animation: peacock-login 15s ease infinite;
+        }
+
+        .login-box {
+            background-color: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--accent-gold);
+            border-radius: 0.75rem;
+            box-shadow: 0 0 30px rgba(242, 213, 149, 0.5);
+        }
+
+        /* Dashboard Stats Card */
+        .stat-card {
+            background-color: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(242, 213, 149, 0.2);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        /* VITRA Voice Assistant Styles */
+        #voice-assistant-btn {
+            position: fixed;
+            bottom: 120px;
+            right: 20px;
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #374151, #111827);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* State: Standby (Orange/Listening for 'Ok Vitra') */
+        #voice-assistant-btn.state-standby {
+            border-color: #f97316;
+            box-shadow: 0 0 15px rgba(249, 115, 22, 0.3);
+        }
+
+        #voice-assistant-btn.state-standby::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 2px solid #f97316;
+            opacity: 0.5;
+            animation: pulse-ring 2s infinite;
+        }
+
+        /* State: Active (Green/Listening for Command) */
+        #voice-assistant-btn.state-active {
+            background: linear-gradient(135deg, #166534, #14532d);
+            border-color: #22c55e;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.6);
+            animation: pulse-green 1.5s infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulse-green {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        #voice-status-tooltip {
+            position: fixed;
+            bottom: 200px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 16px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.8rem;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s;
+            z-index: 99;
+            max-width: 200px;
+            text-align: right;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #voice-status-tooltip.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body class="antialiased">
+
+    <div id="login-overlay" class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div class="login-box p-8 w-full max-w-sm text-center">
+            <h1 class="text-4xl font-extrabold tracking-tight" style="color: var(--accent-gold);">RAINBOW</h1>
+            <h2 class="text-2xl font-bold text-white mb-6">Admin Login</h2>
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label for="username" class="sr-only">Username</label>
+                    <input type="text" id="username" class="footer-input font-semibold rounded-lg px-4 py-2 w-full focus:ring-2 focus:ring-yellow-300 focus:outline-none text-center" placeholder="Username" required>
+                </div>
+                <div>
+                    <label for="password" class="sr-only">Password</label>
+                    <input type="password" id="password" class="footer-input font-semibold rounded-lg px-4 py-2 w-full focus:ring-2 focus:ring-yellow-300 focus:outline-none text-center" placeholder="Password" required>
+                </div>
+            </div>
+            <button id="login-button" class="w-full bg-yellow-300 hover:bg-yellow-400 text-teal-900 font-bold py-3 px-4 rounded-lg transition duration-200">Login</button>
+            <p id="login-error" class="text-red-400 text-sm mt-4 h-5"></p>
+        </div>
+    </div>
+
+    <header class="main-header sticky top-0 z-40 border-b border-teal-800 shadow-lg">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 relative">
+            <h1 class="text-4xl font-extrabold tracking-tight cursor-pointer" onclick="showScreen(0)">RAINBOW</h1>
+            <p class="text-lg mt-1 font-medium">Laundry Services</p>
+
+            <div class="absolute top-4 right-4 sm:right-6 lg:right-8 flex gap-3">
+                <button onclick="showDashboardScreen()" class="text-yellow-300 hover:text-white transition font-medium flex items-center gap-2 py-2 px-3 rounded-lg hover:bg-white/10">
+                    <i class="bi bi-speedometer2 text-xl"></i>
+                    <span class="hidden sm:inline">Dashboard</span>
+                </button>
+                <button onclick="showHistoryScreen()" class="text-yellow-300 hover:text-white transition font-medium flex items-center gap-2 py-2 px-3 rounded-lg hover:bg-white/10">
+                    <i class="bi bi-clock-history text-xl"></i>
+                    <span class="hidden sm:inline">History</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto py-6 md:py-10 w-full">
+        <div class="relative overflow-x-hidden">
+            <div id="screens-container" class="screens-container">
+
+                <div id="service-selection-screen" class="ui-screen px-4 sm:px-6 lg:px-8" data-screen-index="0">
+                    <h2 class="text-3xl font-bold mb-8 section-heading tracking-wide">Step 1: Choose Your Service</h2>
+                    <div id="service-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"></div>
+                </div>
+
+                <div id="category-selection-screen" class="ui-screen px-4 sm:px-6 lg:px-8" data-screen-index="1">
+                    <button onclick="goBack()" class="mb-6 font-medium flex items-center gap-2 text-yellow-300 hover:text-yellow-100"><i class="bi bi-arrow-left-short text-2xl"></i> Back</button>
+                    <h2 class="text-3xl font-bold mb-8 section-heading tracking-wide">Step 2: Select a Category</h2>
+                    <div id="category-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+                </div>
+
+                <div id="item-selection-screen" class="ui-screen px-4 sm:px-6 lg:px-8" data-screen-index="2">
+                    <button onclick="goBack()" class="mb-6 font-medium flex items-center gap-2 text-yellow-300 hover:text-yellow-100"><i class="bi bi-arrow-left-short text-2xl"></i> Back</button>
+                    <h2 id="item-list-title" class="text-3xl font-bold mb-8 section-heading tracking-wide">Step 3: Add Items</h2>
+                    <div id="item-list" class="space-y-3"></div>
+                </div>
+
+                <div id="history-screen" class="ui-screen px-4 sm:px-6 lg:px-8" data-screen-index="3">
+                    <button onclick="goBack()" class="mb-6 font-medium flex items-center gap-2 text-yellow-300 hover:text-yellow-100"><i class="bi bi-arrow-left-short text-2xl"></i> Back</button>
+
+                    <div class="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-4">
+                        <h2 class="text-3xl font-bold section-heading tracking-wide">Order History</h2>
+                        <div class="relative w-full md:w-auto">
+                            <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-yellow-300"></i>
+                            <input type="text" id="history-search-input" placeholder="Search Name, Phone, ID..." class="footer-input pl-10 pr-4 py-2 w-full md:w-64 rounded-lg">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 mb-8">
+                        <div class="bg-black/20 p-4 rounded-lg text-left md:text-right flex-grow">
+                            <p class="text-sm font-medium text-slate-300">Total Earnings</p>
+                            <p id="total-earnings-display" class="text-2xl font-bold text-yellow-300">₹0.00</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="downloadFullHistory()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-5 rounded-lg transition flex items-center justify-center gap-2 flex-1">
+                                <i class="bi bi-download"></i> Download All
+                            </button>
+                            <button onclick="promptClearHistory()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-5 rounded-lg transition flex items-center justify-center gap-2 flex-1">
+                                <i class="bi bi-trash-fill"></i> Clear All
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="history-list-container" class="space-y-4">
+                    </div>
+                </div>
+
+                <!-- NEW DASHBOARD SCREEN -->
+                <div id="dashboard-screen" class="ui-screen px-4 sm:px-6 lg:px-8" data-screen-index="4">
+                    <button onclick="goBack()" class="mb-6 font-medium flex items-center gap-2 text-yellow-300 hover:text-yellow-100"><i class="bi bi-arrow-left-short text-2xl"></i> Back</button>
+                    <h2 class="text-3xl font-bold mb-8 section-heading tracking-wide">Order Summary Dashboard</h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="stat-card">
+                            <div class="text-yellow-300 text-4xl mb-2"><i class="bi bi-cash-stack"></i></div>
+                            <h3 class="text-xl font-semibold text-white">Today's Sales</h3>
+                            <p id="dash-today-sales" class="text-2xl font-bold text-slate-200 mt-2">₹0.00</p>
+                        </div>
+                        <div class="stat-card">
+                            <div class="text-yellow-300 text-4xl mb-2"><i class="bi bi-basket-fill"></i></div>
+                            <h3 class="text-xl font-semibold text-white">Orders Today</h3>
+                            <p id="dash-today-count" class="text-2xl font-bold text-slate-200 mt-2">0</p>
+                        </div>
+                        <div class="stat-card">
+                            <div class="text-yellow-300 text-4xl mb-2"><i class="bi bi-truck"></i></div>
+                            <h3 class="text-xl font-semibold text-white">Deliveries Due</h3>
+                            <p id="dash-pending-delivery" class="text-2xl font-bold text-slate-200 mt-2">0</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-black/20 rounded-xl p-6">
+                        <h3 class="text-xl font-bold text-yellow-300 mb-4 border-b border-white/10 pb-2">Upcoming Deliveries</h3>
+                        <div id="dash-upcoming-list" class="space-y-3">
+                            <p class="text-slate-400 italic">No upcoming deliveries found.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Voice Assistant Button (Vitra) -->
+        <div id="voice-status-tooltip">Click to Start Vitra</div>
+        <button id="voice-assistant-btn" onclick="toggleVitraAssistant()">
+            <i class="bi bi-mic-fill"></i>
+        </button>
+    </main>
+
+    <footer id="order-summary" class="fixed bottom-0 left-0 right-0 p-4 transform translate-y-[110%] transition-transform duration-500 ease-in-out z-50">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between md:items-center gap-4">
+
+                <div class="w-full md:w-auto flex flex-col sm:flex-row gap-4">
+                    <div class="flex-1 min-w-[200px]"><label for="customerName" class="text-sm font-medium text-white">Customer Name:</label>
+                        <div class="relative mt-1"><i class="bi bi-person-fill absolute left-3 top-1/2 -translate-y-1/2 text-yellow-300"></i><input type="text" id="customerName" class="footer-input font-semibold pl-9 pr-3 py-2 w-full focus:ring-2 focus:ring-yellow-300 focus:outline-none" placeholder="e.g., A. Kumar"></div>
+                    </div>
+                    <div class="flex-1 min-w-[200px]"><label for="customerPhone" class="text-sm font-medium text-white">WhatsApp Number:</label>
+                        <div class="relative mt-1"><i class="bi bi-whatsapp absolute left-3 top-1/2 -translate-y-1/2 text-yellow-300"></i><input type="tel" id="customerPhone" class="footer-input font-semibold pl-9 pr-3 py-2 w-full focus:ring-2 focus:ring-yellow-300 focus:outline-none" placeholder="e.g., 919876543210"></div>
+                    </div>
+                </div>
+
+                <div class="w-full md:w-auto flex-shrink-0 flex md:block items-center justify-between gap-4">
+                    <div class="text-left md:text-right">
+                        <p id="cart-item-count" class="text-sm text-slate-300 font-medium">Your cart is empty.</p>
+                        <p class="text-3xl font-bold text-yellow-300 -mt-1">₹<span id="total-price">0.00</span></p>
+                    </div><button id="checkout-button" onclick="promptForNegotiation()" class="mt-1 w-full max-w-[200px] md:max-w-none sm:w-auto py-3 px-6 font-bold" disabled>Send Bill to WhatsApp</button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="camera-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-[100]">
+        <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-lg mx-auto transform transition-all text-center text-slate-800">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">Capture Item Photo</h3>
+            <div id="camera-view" class="relative bg-slate-900 rounded-md overflow-hidden min-h-[300px] flex items-center justify-center"><video id="camera-feed" class="w-full h-auto" autoplay playsinline></video>
+                <p id="camera-loading" class="text-white absolute">Starting camera...</p>
+            </div>
+            <div id="snapshot-view" class="hidden"><canvas id="snapshot-canvas" class="hidden"></canvas><img id="snapshot-image" class="rounded-md mx-auto w-full" src="" alt="Captured photo" /></div>
+            <div class="flex justify-center items-center gap-4 mt-6">
+                <div id="camera-controls"><button id="capture-btn" class="w-16 h-16 bg-white border-4 border-teal-500 rounded-full hover:bg-teal-100 transition focus:outline-none"></button></div>
+                <div id="snapshot-controls" class="hidden flex items-center gap-4"><button id="retake-btn" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg transition">Retake</button><button id="save-photo-btn" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition">Save Photo</button></div>
+            </div><button id="close-modal-btn" onclick="closeCameraModal()" class="absolute top-4 right-4 text-slate-600 hover:text-slate-900"><i class="bi bi-x-lg"></i></button>
+        </div>
+    </div>
+
+    <div id="date-picker-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-[110]">
+        <div class="bg-gradient-to-br from-[#3a6c67] to-[#2f5652] rounded-xl shadow-xl p-6 w-full max-w-sm mx-auto transform transition-all text-center border border-yellow-300/30">
+            <h3 class="text-lg font-bold text-white mb-4">Select Delivery Date</h3>
+            <input type="date" id="modalDeliveryDateInput" class="w-full mb-6">
+            <div class="flex justify-center items-center gap-4">
+                <button id="cancel-date-btn" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg transition">Cancel</button>
+                <button id="confirm-date-btn" class="bg-yellow-300 hover:bg-yellow-400 text-teal-900 font-bold py-2 px-4 rounded-lg transition">Confirm Date</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="negotiation-prompt-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-[120]">
+        <div class="bg-gradient-to-br from-[#3a6c67] to-[#2f5652] rounded-xl shadow-xl p-6 w-full max-w-sm mx-auto transform transition-all text-center border border-yellow-300/30">
+            <h3 class="text-xl font-bold text-white mb-4">Negotiate Price?</h3>
+            <p class="text-slate-200 mb-6">Do you want to apply a final discount or surcharge to this order?</p>
+            <div class="flex justify-center items-center gap-4">
+                <button id="negotiate-continue-btn" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg transition">No, Continue</button>
+                <button id="negotiate-start-btn" class="bg-yellow-300 hover:bg-yellow-400 text-teal-900 font-bold py-2 px-4 rounded-lg transition">Yes, Negotiate</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="negotiation-adjust-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-[120]">
+        <div class="bg-gradient-to-br from-[#3a6c67] to-[#2f5652] rounded-xl shadow-xl p-6 w-full max-w-sm mx-auto transform transition-all text-center border border-yellow-300/30">
+            <h3 class="text-xl font-bold text-white mb-4">Adjust Final Price</h3>
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="text-sm font-medium text-slate-300">Original Total</label>
+                    <p class="text-2xl font-bold text-slate-300">₹<span id="negotiation-original-total">0.00</span></p>
+                </div>
+                <div>
+                    <label for="negotiation-adjustment-amount" class="text-sm font-medium text-white">Adjustment Amount (e.g., -10 or 20)</label>
+                    <input type="number" id="negotiation-adjustment-amount" class="w-full mt-1" value="0">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-yellow-300">New Total</label>
+                    <p class="text-3xl font-bold text-yellow-300">₹<span id="negotiation-new-total">0.00</span></p>
+                </div>
+            </div>
+            <div class="flex justify-center items-center gap-4">
+                <button id="negotiate-cancel-btn" class="bg-slate-500 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg transition">Cancel</button>
+                <button id="negotiate-confirm-btn" class="bg-yellow-300 hover:bg-yellow-400 text-teal-900 font-bold py-2 px-4 rounded-lg transition">Confirm Adjustment</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW SUCCESS MODAL WITH GOOGLE CALENDAR -->
+    <div id="order-success-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-[130]">
+        <div class="bg-gradient-to-br from-[#3a6c67] to-[#2f5652] rounded-xl shadow-xl p-6 w-full max-w-md mx-auto transform transition-all text-center border border-yellow-300/30">
+            <div class="text-green-400 text-5xl mb-4"><i class="bi bi-check-circle-fill"></i></div>
+            <h3 class="text-2xl font-bold text-white mb-2">Order Processed!</h3>
+            <p class="text-slate-300 mb-6">The bill has been generated successfully.</p>
+
+            <div class="space-y-3">
+                <a id="success-whatsapp-btn" href="#" target="_blank" class="block w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg transition flex items-center justify-center gap-2">
+                    <i class="bi bi-whatsapp"></i> Open WhatsApp
+                </a>
+
+                <a id="success-calendar-btn" href="#" target="_blank" class="block w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg transition flex items-center justify-center gap-2">
+                    <i class="bi bi-calendar-event"></i> Set Google Calendar Reminder
+                </a>
+
+                <button onclick="closeSuccessModal()" class="block w-full bg-slate-600 hover:bg-slate-700 text-white font-medium py-3 px-4 rounded-lg transition">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="history-detail-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4 hidden z-[130]">
+        <div class="bg-gradient-to-br from-[#3a6c67] to-[#2f5652] rounded-xl shadow-xl p-6 w-full max-w-lg mx-auto transform transition-all border border-yellow-300/30">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white">Order Details</h3>
+                <button id="history-detail-close-btn" class="text-slate-300 hover:text-white">&times;</button>
+            </div>
+
+            <div class="bg-black/20 p-4 rounded-lg mb-4 text-sm grid grid-cols-2 gap-2">
+                <div>
+                    <p class="font-semibold text-yellow-300">Customer:</p>
+                    <p id="history-detail-name">_</p>
+                    <div class="flex items-center gap-2">
+                        <p id="history-detail-phone">_</p>
+                        <a id="history-detail-call-btn" href="#" class="text-green-400 hover:text-green-300"><i class="bi bi-telephone-fill"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <p class="font-semibold text-yellow-300">Order:</p>
+                    <p id="history-detail-id">_</p>
+                    <p id="history-detail-order-date">_</p>
+                    <p id="history-detail-delivery-date">_</p>
+                    <p id="history-detail-total-pieces" class="font-medium text-white">_</p>
+                </div>
+            </div>
+
+            <div class="mb-4 max-h-48 overflow-y-auto pr-2">
+                <p class="font-semibold text-yellow-300 mb-2">Itemized Bill:</p>
+                <div id="history-detail-items" class="space-y-1 text-sm">
+                </div>
+            </div>
+
+            <div class="bg-black/20 p-4 rounded-lg mb-4 text-sm space-y-1">
+                <div class="flex justify-between"><span class="text-slate-300">Subtotal:</span> <span id="history-detail-subtotal">_</span></div>
+                <div id="history-detail-express-row" class="hidden flex justify-between"><span class="text-slate-300">Express Charge:</span> <span id="history-detail-express">_</span></div>
+
+                <div id="history-detail-negotiation-row" class="hidden flex justify-between">
+                    <span id="history-detail-negotiation-label" class="text-slate-300">_</span>
+                    <span id="history-detail-negotiation">_</span>
+                </div>
+                <div id="history-detail-cgst-row" class="hidden flex justify-between"><span class="text-slate-300">CGST (9%):</span> <span id="history-detail-cgst">_</span></div>
+                <div id="history-detail-sgst-row" class="hidden flex justify-between"><span class="text-slate-300">SGST (9%):</span> <span id="history-detail-sgst">_</span></div>
+                <div class="flex justify-between font-bold text-lg border-t border-yellow-300/30 pt-2 mt-2"><span class="text-white">Grand Total:</span> <span class="text-yellow-300" id="history-detail-total">_</span></div>
+            </div>
+
+            <div>
+                <p class="font-semibold text-yellow-300 mb-2">Generated Files:</p>
+                <div id="history-detail-files" class="text-sm text-slate-300 space-y-1">
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        const loginOverlay = document.getElementById('login-overlay');
+        const loginButton = document.getElementById('login-button');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginError = document.getElementById('login-error');
+
+        const ADMIN_USERNAME = "Rain";
+        const ADMIN_PASSWORD = "bow";
+
+        function attemptLogin() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            loginError.textContent = '';
+
+            if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+                console.log("Login successful");
+                document.body.classList.add('logged-in');
+                loginOverlay.style.display = 'none';
+
+                // Initialize History State for Back Button handling
+                history.replaceState({
+                    screen: 0
+                }, "", "");
+
+                speakInTelugu("స్వాగతం", "Welcome to Rainbow Laundry Services.");
+            } else {
+                console.log("Login failed");
+                loginError.textContent = 'Invalid username or password.';
+                const loginBox = loginOverlay.querySelector('.login-box');
+                if (loginBox) {
+                    loginBox.classList.remove('shake-animation');
+                    void loginBox.offsetWidth;
+                    loginBox.classList.add('shake-animation');
+                }
+                passwordInput.value = '';
+                usernameInput.focus();
+            }
+        }
+
+        loginButton.addEventListener('click', attemptLogin);
+        passwordInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                attemptLogin();
+            }
+        });
+        usernameInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                attemptLogin();
+            }
+        });
+
+
+        const servicesData = {
+            "wash-fold": {
+                name: "Wash & Fold",
+                icon: '<i class="bi bi-box-seam"></i>',
+                description: "For everyday laundry.",
+                negotiable: true,
+                categories: {
+                    "men-tops-wf": {
+                        name: "Men's Tops",
+                        icon: '<i class="bi bi-display"></i>',
+                        items: [{
+                            id: "men-casual-shirt-wf",
+                            name: "Casual Shirt",
+                            price: 30,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-tshirt-wf",
+                            name: "T-Shirt",
+                            price: 25,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-polo-wf",
+                            name: "Polo Shirt",
+                            price: 30,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-sweatshirt-wf",
+                            name: "Sweatshirt/Hoodie",
+                            price: 50,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "men-bottoms-wf": {
+                        name: "Men's Bottoms",
+                        icon: '<i class="bi bi-distribute-vertical"></i>',
+                        items: [{
+                            id: "men-jeans-wf",
+                            name: "Jeans",
+                            price: 40,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-chinos-wf",
+                            name: "Chinos",
+                            price: 40,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-shorts-wf",
+                            name: "Shorts",
+                            price: 25,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-trackpants-wf",
+                            name: "Track Pants/Joggers",
+                            price: 35,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "women-tops-wf": {
+                        name: "Women's Tops",
+                        icon: '<i class="bi bi-flower1"></i>',
+                        items: [{
+                            id: "women-kurti-wf",
+                            name: "Kurti/Kurta",
+                            price: 35,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-top-tunic-wf",
+                            name: "Top/Tunic",
+                            price: 30,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-tshirt-wf",
+                            name: "T-Shirt",
+                            price: 25,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "women-bottoms-wf": {
+                        name: "Women's Bottoms",
+                        icon: '<i class="bi bi-voicemail"></i>',
+                        items: [{
+                            id: "women-leggings-wf",
+                            name: "Leggings/Jeggings",
+                            price: 30,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-jeans-wf",
+                            name: "Jeans",
+                            price: 40,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-palazzo-wf",
+                            name: "Palazzo Pants",
+                            price: 35,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-skirt-wf",
+                            name: "Skirt",
+                            price: 35,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "kids-boys-wf": {
+                        name: "Boys' Wear",
+                        icon: '<i class="bi bi-controller"></i>',
+                        items: [{
+                            id: "kids-boys-shirt-wf",
+                            name: "Shirt/T-shirt",
+                            price: 20,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-boys-pants-wf",
+                            name: "Jeans/Pants",
+                            price: 25,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "kids-girls-wf": {
+                        name: "Girls' Wear",
+                        icon: '<i class="bi bi-hearts"></i>',
+                        items: [{
+                            id: "kids-girls-frock-wf",
+                            name: "Frock/Dress",
+                            price: 30,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-girls-top-wf",
+                            name: "Top/T-shirt",
+                            price: 20,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "innerwear": {
+                        name: "Innerwear & Essentials",
+                        icon: '<i class="bi bi-shield-check"></i>',
+                        items: [{
+                            id: "inner-vest-wf",
+                            name: "Vests",
+                            price: 15,
+                            cameraNeeded: true
+                        }, {
+                            id: "inner-socks-wf",
+                            name: "Socks (pair)",
+                            price: 10,
+                            cameraNeeded: true
+                        }, {
+                            id: "inner-handkerchief-wf",
+                            name: "Handkerchiefs",
+                            price: 5,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "infants": {
+                        name: "Infant Wear",
+                        icon: '<i class="bi bi-safe"></i>',
+                        items: [{
+                            id: "infant-romper-wf",
+                            name: "Romper/Onesie",
+                            price: 25,
+                            cameraNeeded: true
+                        }]
+                    }
+                }
+            },
+            "wash-iron": {
+                name: "Wash & Iron",
+                icon: '<i class="bi bi-brightness-high"></i>',
+                description: "For a crisp, wash & press finish.",
+                negotiable: true,
+                categories: {
+                    "men-tops-wi": {
+                        name: "Men's Tops",
+                        icon: '<i class="bi bi-display"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "men-formal-shirt-wi",
+                            name: "Formal Shirt",
+                            price: 40,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-kurta-wi",
+                            name: "Kurta",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-casual-shirt-wi",
+                            name: "Casual Shirt",
+                            price: 40,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "men-bottoms-wi": {
+                        name: "Men's Bottoms",
+                        icon: '<i class="bi bi-distribute-vertical"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "men-formal-pants-wi",
+                            name: "Formal Pants",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-jeans-wi",
+                            name: "Jeans",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-ethnic-bottom-wi",
+                            name: "Ethnic Bottoms",
+                            price: 45,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "women-tops-wi": {
+                        name: "Women's Tops",
+                        icon: '<i class="bi bi-flower1"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "women-kurti-wi",
+                            name: "Kurti/Kurta",
+                            price: 45,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-shirt-wi",
+                            name: "Shirt",
+                            price: 40,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-blouse-wi",
+                            name: "Blouse",
+                            price: 30,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "kids-wi": {
+                        name: "Kid's Wear",
+                        icon: '<i class="bi bi-person-arms-up"></i>',
+                        items: [{
+                            id: "kids-frock-wi",
+                            name: "Kids-Frock / Dress",
+                            price: 100,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-suit-wi",
+                            name: "Kids-Suit / Ethnic Set",
+                            price: 100,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-lehenga-wi",
+                            name: "Kids-Lehenga",
+                            price: 80,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-shirt-wi",
+                            name: "Kids-Shirt",
+                            price: 20,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-Pant-wi",
+                            name: "Kids-Pant",
+                            price: 20,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "women-sets-wi": {
+                        name: "Women's Sets",
+                        icon: '<i class="bi bi-front"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "women-salwar-set-wi",
+                            name: "Dress Set",
+                            price: 90,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-saree-wi",
+                            name: "Saree (Cotton)",
+                            price: 120,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "school-uniforms": {
+                        name: "School Uniforms",
+                        icon: '<i class="bi bi-book"></i>',
+                        items: [{
+                            id: "uniform-shirt-wi",
+                            name: "Shirt/Blouse",
+                            price: 20,
+                            cameraNeeded: true
+                        }, {
+                            id: "uniform-pants-skirt-wi",
+                            name: "Pants/Skirt/Pinafore",
+                            price: 20,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "bedding-wi": {
+                        name: "Bedding",
+                        icon: '<i class="bi bi-layers-fill"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "bedsheet-single-wi",
+                            name: "Bedsheet (Single)",
+                            price: 80,
+                            cameraNeeded: true
+                        }, {
+                            id: "bedsheet-double-wi",
+                            name: "Bedsheet (Double)",
+                            price: 120,
+                            cameraNeeded: true
+                        }, {
+                            id: "pillow-cover-wi",
+                            name: "Pillow Cover",
+                            price: 30,
+                            cameraNeeded: true
+                        }, {
+                            id: "comforter-single-wi",
+                            name: "Comforter (Single)",
+                            price: 200,
+                            cameraNeeded: true
+                        }, {
+                            id: "comforter-double-wi",
+                            name: "Comforter (Double)",
+                            price: 300,
+                            cameraNeeded: true
+                        }, {
+                            id: "blanket-single-wi",
+                            name: "Blanket (Single)",
+                            price: 180,
+                            cameraNeeded: true
+                        }, {
+                            id: "blanket-double-wi",
+                            name: "Blanket (Double)",
+                            price: 250,
+                            cameraNeeded: true
+                        }]
+                    }
+                }
+            },
+            "steam-iron": {
+                name: "Steam Ironing",
+                icon: '<i class="bi bi-moisture"></i>',
+                description: "For a perfect, wrinkle-free look.",
+                negotiable: true,
+                categories: {
+                    "men-formal-si": {
+                        name: "Men's Formal",
+                        icon: '<i class="bi bi-person-workspace"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "men-shirt-si",
+                            name: "Shirt (Formal)",
+                            price: 20,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-trousers-si",
+                            name: "Trousers",
+                            price: 25,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-suit-si",
+                            name: "Suit (2-piece)",
+                            price: 80,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-blazer-si",
+                            name: "Blazer/Coat",
+                            price: 60,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "kids-si": {
+                        name: "Kid's Wear",
+                        icon: '<i class="bi bi-person-arms-up"></i>',
+                        items: [{
+                            id: "kids-frock-si",
+                            name: "Kids-Frock / Dress",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-suit-si",
+                            name: "Kids-Suit / Ethnic Set",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-lehenga-si",
+                            name: "Kids-Lehenga",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-shirt-si",
+                            name: "Kids-Shirt",
+                            price: 15,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-Pant-si",
+                            name: "Kids-Pant",
+                            price: 15,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "women-ethnic-si": {
+                        name: "Women's Ethnic",
+                        icon: '<i class="bi bi-magic"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "women-saree-si",
+                            name: "Saree",
+                            price: 70,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-kurta-set-si",
+                            name: "Kurta Set",
+                            price: 60,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-anarkali-si",
+                            name: "Anarkali Suit",
+                            price: 100,
+                            cameraNeeded: true
+                        }, {
+                            id: "saree-rolling-starch-si",
+                            name: "Saree Rolling (With Starch)",
+                            price: 90,
+                            cameraNeeded: true
+                        }, {
+                            id: "saree-rolling-nostarch-si",
+                            name: "Saree Rolling (No Starch)",
+                            price: 70,
+                            cameraNeeded: true
+                        }, {
+                            id: "saree-polishing-si",
+                            name: "Saree Polishing",
+                            price: 150,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "delicates-si": {
+                        name: "Delicates",
+                        icon: '<i class="bi bi-gem"></i>',
+                        items: [{
+                            id: "del-dress-si",
+                            name: "Dress/Gown",
+                            price: 120,
+                            cameraNeeded: true
+                        }, {
+                            id: "del-blouse-si",
+                            name: "Silk Blouse",
+                            price: 40,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "accessories-si": {
+                        name: "Accessories",
+                        icon: '<i class="bi bi-patch-check"></i>',
+                        items: [{
+                            id: "acc-dupatta-si",
+                            name: "Dupatta/Stole",
+                            price: 25,
+                            cameraNeeded: true
+                        }, {
+                            id: "acc-shawl-si",
+                            name: "Shawl",
+                            price: 60,
+                            cameraNeeded: true
+                        }]
+                    }
+                }
+            },
+            "dry-clean": {
+                name: "Dry Cleaning",
+                icon: '<i class="bi bi-person-badge"></i>',
+                description: "Specialized care for delicate items.",
+                negotiable: true,
+                categories: {
+                    "men-dc": {
+                        name: "Men's Wear",
+                        icon: '<i class="bi bi-gender-male"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "men-suit-dc",
+                            name: "Suit (2-piece)",
+                            price: 350,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-suit-3piece-dc",
+                            name: "Suit (3-piece)",
+                            price: 450,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-blazer-dc",
+                            name: "Blazer/Jacket",
+                            price: 300,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-sherwani-dc",
+                            name: "Sherwani",
+                            price: 600,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-kurta-set-dc",
+                            name: "Designer Kurta Set",
+                            price: 250,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-Trousers-dc",
+                            name: "Trousers",
+                            price: 60,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-payjama-set-dc",
+                            name: "Designer Payjama Set",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-pant-dc",
+                            name: "Pant",
+                            price: 70,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-shirt-dc",
+                            name: "Shirt",
+                            price: 60,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-SweatShirt-dc",
+                            name: "Sweatshirt/Hoodie",
+                            price: 100,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-t-shirt-dc",
+                            name: "T-Shirt",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-pancha-dc",
+                            name: "Pancha",
+                            price: 80,
+                            cameraNeeded: true
+                        }, {
+                            id: "men-kanduva-dc",
+                            name: "Kanduva",
+                            price: 30,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "women-dc": {
+                        name: "Women's Wear",
+                        icon: '<i class="bi bi-gender-female"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "women-blouse-dc",
+                            name: "Blouse (Simple)",
+                            price: 40,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-blouse-heavy-dc",
+                            name: "Blouse (Heavy)",
+                            price: 100,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-dress-dc",
+                            name: "Dress",
+                            price: 150,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-lehengah-dc",
+                            name: "Lehenga(Heavy)",
+                            price: 600,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-lehenga-dc",
+                            name: "Lehenga (Simple)",
+                            price: 300,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-longdress-dc",
+                            name: "Long Dress(Simple/heavy)",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-dupatta-dc",
+                            name: "Dupatta (Heavy)",
+                            price: 150,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-top-dc",
+                            name: "Top",
+                            price: 100,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-bottom-dc",
+                            name: "Bottom",
+                            price: 60,
+                            cameraNeeded: true
+                        }, {
+                            id: "women-set-dc",
+                            name: "Set (Top & Dress)",
+                            price: 150,
+                            cameraNeeded: true
+                        }, ]
+                    },
+                    "kids-dc": {
+                        name: "Kid's Wear",
+                        icon: '<i class="bi bi-person-arms-up"></i>',
+                        items: [{
+                            id: "kids-frock-dc",
+                            name: "Kids-Frock / Dress",
+                            price: 150,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-suit-dc",
+                            name: "Kids-Suit / Ethnic Set",
+                            price: 200,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-lehenga-dc",
+                            name: "Kids-Lehenga",
+                            price: 250,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-shirt-dc",
+                            name: "Kids-Shirt",
+                            price: 50,
+                            cameraNeeded: true
+                        }, {
+                            id: "kids-Pant-dc",
+                            name: "Kids-Pant",
+                            price: 40,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "sarees-dc": {
+                        name: "Sarees",
+                        icon: '<i class="bi bi-stars"></i>',
+                        needsStarchOption: true,
+                        items: [{
+                            id: "saree-cotton-dc",
+                            name: "Saree (Cotton)",
+                            price: 150,
+                            cameraNeeded: true
+                        }, {
+                            id: "saree-silk-dc",
+                            name: "Saree (Silk)",
+                            price: 120,
+                            cameraNeeded: true
+                        }, {
+                            id: "saree-pattu-dc",
+                            name: "Saree (pattu)",
+                            price: 250,
+                            cameraNeeded: true
+                        }, {
+                            id: "saree-dying-dc",
+                            name: "Saree (Dye)",
+                            price: 650,
+                            cameraNeeded: true
+                        }, {
+                            id: "saree-designer-dc",
+                            name: "Saree (Designer)",
+                            price: 350,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "bedding-dc": {
+                        name: "Bedding",
+                        icon: '<i class="bi bi-layers-fill"></i>',
+                        needsStarchOption: false,
+                        items: [{
+                            id: "bedsheet-silk-dc",
+                            name: "Bedsheet (Silk/Heavy)",
+                            price: 250,
+                            cameraNeeded: true
+                        }, {
+                            id: "bedsheet-single-dc",
+                            name: "Bedsheet (Single)",
+                            price: 80,
+                            cameraNeeded: true
+                        }, {
+                            id: "bedsheet-double-dc",
+                            name: "Bedsheet (Double)",
+                            price: 120,
+                            cameraNeeded: true
+                        }, {
+                            id: "pillow-cover-dc",
+                            name: "Pillow Cover",
+                            price: 30,
+                            cameraNeeded: true
+                        }, {
+                            id: "comforter-single-dc",
+                            name: "Comforter (Single)",
+                            price: 200,
+                            cameraNeeded: true
+                        }, {
+                            id: "comforter-double-dc",
+                            name: "Comforter (Double)",
+                            price: 300,
+                            cameraNeeded: true
+                        }, {
+                            id: "blanket-single-dc",
+                            name: "Blanket (Single)",
+                            price: 180,
+                            cameraNeeded: true
+                        }, {
+                            id: "blanket-double-dc",
+                            name: "Blanket (Double)",
+                            price: 250,
+                            cameraNeeded: true
+                        }, {
+                            id: "comforter-dc",
+                            name: "Comforter",
+                            price: 400,
+                            cameraNeeded: true
+                        }, {
+                            id: "blanket-wool-dc",
+                            name: "Wool Blanket (Single)",
+                            price: 350,
+                            cameraNeeded: true
+                        }, {
+                            id: "blanket-wool-double-dc",
+                            name: "Wool Blanket (Double)",
+                            price: 500,
+                            cameraNeeded: true
+                        }, {
+                            id: "blaanket-table-cloth-dc",
+                            name: "Table Cloth",
+                            price: 100,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "household-carpets-dc": {
+                        name: "Carpets",
+                        icon: '<i class="bi bi-border-all"></i>',
+                        items: [{
+                            id: "carpet-small-dc",
+                            name: "Carpet (Small)",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "carpet-large-dc",
+                            name: "Carpet (Large)",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "carpet-sqft-dc",
+                            name: "Carpet (per sq. ft.)",
+                            price: 0,
+                            needsSize: true,
+                            pricePerUnit: 40,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "household-curtains-dc": {
+                        name: "Curtains",
+                        icon: '<i class="bi bi-window-split"></i>',
+                        items: [{
+                            id: "curtain-panel-dc",
+                            name: "Curtain (per panel)",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "curtain-heavy-dc",
+                            name: "Heavy/Lined Curtain",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "shoes-dc": {
+                        name: "Shoes",
+                        icon: '<i class="bi bi-universal-access"></i>',
+                        items: [{
+                            id: "shoes-sports-dc",
+                            name: "Sports Shoes",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "shoes-leather-dc",
+                            name: "Leather Shoes",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "shoes-suede-dc",
+                            name: "Suede Shoes / Boots",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }]
+                    },
+                    "designer-wear-dc": {
+                        name: "Designer Wear",
+                        icon: '<i class="bi bi-gem"></i>',
+                        items: [{
+                            id: "designer-gown-dc",
+                            name: "Designer Gown",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "designer-lehenga-dc",
+                            name: "Embroidered Lehenga",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "designer-suit-dc",
+                            name: "Designer Suit (Men)",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }, {
+                            id: "designer-other-dc",
+                            name: "Other Designer Item",
+                            customPrice: true,
+                            cameraNeeded: true
+                        }]
+                    }
+                }
+            }
+        };
+
+        let cart = [];
+        let capturedPhotos = {};
+        let finalNegotiationAdjustment = 0;
+        let currentService = null,
+            currentCategory = null,
+            currentStream = null,
+            currentItemIdForCamera = null,
+            currentItemPriceForCamera = 0;
+        let isProcessingClick = false;
+
+        const dom = {
+            screensContainer: document.getElementById('screens-container'),
+            serviceGrid: document.getElementById('service-grid'),
+            categoryGrid: document.getElementById('category-grid'),
+            itemList: document.getElementById('item-list'),
+            itemListTitle: document.getElementById('item-list-title'),
+            totalPrice: document.getElementById('total-price'),
+            checkoutButton: document.getElementById('checkout-button'),
+            orderSummary: document.getElementById('order-summary'),
+            cartItemCount: document.getElementById('cart-item-count'),
+            cameraModal: document.getElementById('camera-modal'),
+            video: document.getElementById('camera-feed'),
+            canvas: document.getElementById('snapshot-canvas'),
+            captureBtn: document.getElementById('capture-btn'),
+            savePhotoBtn: document.getElementById('save-photo-btn'),
+            retakeBtn: document.getElementById('retake-btn'),
+            closeModalBtn: document.getElementById('close-modal-btn'),
+            cameraView: document.getElementById('camera-view'),
+            snapshotView: document.getElementById('snapshot-view'),
+            snapshotImage: document.getElementById('snapshot-image'),
+            cameraControls: document.getElementById('camera-controls'),
+            snapshotControls: document.getElementById('snapshot-controls'),
+            datePickerModal: document.getElementById('date-picker-modal'),
+            modalDeliveryDateInput: document.getElementById('modalDeliveryDateInput'),
+            confirmDateBtn: document.getElementById('confirm-date-btn'),
+            cancelDateBtn: document.getElementById('cancel-date-btn'),
+
+            negotiationPromptModal: document.getElementById('negotiation-prompt-modal'),
+            negotiateContinueBtn: document.getElementById('negotiate-continue-btn'),
+            negotiateStartBtn: document.getElementById('negotiate-start-btn'),
+            negotiationAdjustModal: document.getElementById('negotiation-adjust-modal'),
+            negotiationOriginalTotal: document.getElementById('negotiation-original-total'),
+            negotiationAdjustmentAmount: document.getElementById('negotiation-adjustment-amount'),
+            negotiationNewTotal: document.getElementById('negotiation-new-total'),
+            negotiateCancelBtn: document.getElementById('negotiate-cancel-btn'),
+            negotiateConfirmBtn: document.getElementById('negotiate-confirm-btn'),
+
+            orderSuccessModal: document.getElementById('order-success-modal'),
+            successWhatsappBtn: document.getElementById('success-whatsapp-btn'),
+            successCalendarBtn: document.getElementById('success-calendar-btn'),
+
+            historyDetailModal: document.getElementById('history-detail-modal'),
+            historyDetailCloseBtn: document.getElementById('history-detail-close-btn')
+        };
+
+        const getFormattedDate = (date) => {
+            return date.toLocaleDateString('en-CA');
+        }
+
+        const showScreen = (screenIndex, pushToHistory = true) => {
+            const offset = screenIndex * -100;
+            dom.screensContainer.style.transform = `translateX(${offset}%)`;
+
+            // HISTORY API SUPPORT FOR BACK BUTTON
+            if (pushToHistory) {
+                history.pushState({
+                    screen: screenIndex
+                }, "", "");
+            }
+        };
+
+        // Handle Back Button
+        window.onpopstate = (event) => {
+            if (event.state) {
+                showScreen(event.state.screen, false); // Don't push state again
+            } else {
+                showScreen(0, false); // Default to home
+            }
+        };
+
+        const goBack = () => {
+            history.back(); // Use browser back
+        }
+
+        const selectService = (serviceId) => {
+            if (!servicesData[serviceId]) return;
+            currentService = serviceId;
+            renderCategories(serviceId);
+            showScreen(1);
+        };
+
+        const selectCategory = (categoryId) => {
+            if (!currentService || !servicesData[currentService]) return;
+            currentCategory = categoryId;
+            renderItems(currentService, categoryId);
+            showScreen(2);
+        };
+
+        const findCategoryData = (itemId) => {
+            for (const sId in servicesData) {
+                for (const cId in servicesData[sId].categories) {
+                    const category = servicesData[sId].categories[cId];
+                    if (category.items.some(i => i.id === itemId)) {
+                        return category;
+                    }
+                }
+            }
+            return null;
+        }
+
+        const findItemData = (itemId) => {
+            for (const sId in servicesData) {
+                for (const cId in servicesData[sId].categories) {
+                    const found = servicesData[sId].categories[cId].items.find(i => i.id === itemId);
+                    if (found) return found;
+                }
+            }
+            return null;
+        };
+
+        const renderServices = () => {
+            dom.serviceGrid.innerHTML = '';
+            let delay = 0;
+            for (const serviceId in servicesData) {
+                if (Object.hasOwnProperty.call(servicesData, serviceId)) {
+                    const service = servicesData[serviceId];
+                    const button = document.createElement('button');
+                    let extraClasses = '';
+                    if (serviceId === 'dry-clean') {
+                        extraClasses = ' shimmer-effect';
+                    }
+                    button.className = 'service-card p-5 md:p-6 rounded-xl text-center md:text-left animated-card' + extraClasses;
+                    button.style.animationDelay = `${delay}ms`;
+                    button.onclick = () => selectService(serviceId);
+                    button.innerHTML = `<div class="icon-display mb-4">${service.icon}</div><h3 class="text-xl font-semibold text-white">${service.name}</h3><p class="mt-2 text-sm md:text-base text-slate-300">${service.description}</p>`;
+                    dom.serviceGrid.appendChild(button);
+                    delay += 100;
+                }
+            }
+        };
+
+        const renderCategories = (serviceId) => {
+            const categories = servicesData[serviceId].categories;
+            dom.categoryGrid.innerHTML = '';
+            let delay = 0;
+            for (const categoryId in categories) {
+                if (Object.hasOwnProperty.call(categories, categoryId)) {
+                    const category = categories[categoryId];
+                    const button = document.createElement('button');
+                    button.className = 'service-card p-5 rounded-xl text-center animated-card';
+                    button.style.animationDelay = `${delay}ms`;
+                    button.onclick = () => selectCategory(categoryId);
+                    button.innerHTML = `<div class="icon-display mb-3">${category.icon}</div><h4 class="font-semibold text-white">${category.name}</h4>`;
+                    dom.categoryGrid.appendChild(button);
+                    delay += 100;
+                }
+            }
+        };
+
+        const renderItems = (serviceId, categoryId) => {
+            const category = servicesData[serviceId].categories[categoryId];
+            dom.itemListTitle.textContent = `Step 3: Add Items from ${category.name}`;
+            dom.itemList.innerHTML = '';
+            let delay = 0;
+            category.items.forEach(item => {
+                const itemsInCart = cart.filter(cartItem => cartItem.id === item.id);
+                const itemQuantity = itemsInCart.length;
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'service-card p-4 rounded-lg animated-card';
+                itemDiv.id = `item-card-${item.id}`;
+                itemDiv.style.animationDelay = `${delay}ms`;
+
+                let priceText = '';
+                if (item.customPrice) {
+                    priceText = `<span class="text-sm font-bold text-yellow-300">CUSTOM PRICE</span>`;
+                } else if (item.needsSize && typeof item.pricePerUnit === 'number') {
+                    priceText = `<p class="text-sm text-slate-300">₹${item.pricePerUnit.toFixed(2)} / sq. ft.</p>`;
+                } else if (typeof item.price === 'number') {
+                    priceText = `<p class="text-sm text-slate-300">₹${item.price.toFixed(2)}</p>`;
+                }
+
+                const cameraIcon = item.cameraNeeded ? `<i class="bi bi-camera-fill text-xs ml-2"></i>` : '';
+                const sizeIcon = item.needsSize ? `<i class="bi bi-rulers text-xs ml-2"></i>` : '';
+
+                let controlsHtml = itemQuantity > 0 ?
+                    `<div class="flex items-center gap-4 flex-shrink-0"><button onclick="removeItemFromCart('${item.id}')" class="quantity-btn w-10 h-10 flex items-center justify-center"><i class="bi bi-dash-lg"></i></button><span class="quantity-text font-bold text-lg w-8 text-center text-white">${itemQuantity}</span><button onclick="requestPhotoAndAddItem('${item.id}', this)" class="quantity-btn w-10 h-10 flex items-center justify-center"><i class="bi bi-plus-lg"></i>${cameraIcon}${sizeIcon}</button></div>` :
+                    `<button onclick="requestPhotoAndAddItem('${item.id}', this)" class="add-item-btn font-bold py-2 px-4 flex items-center gap-2 transition text-sm flex-shrink-0"><i class="bi bi-plus-lg text-xl"></i> Add Item ${cameraIcon}${sizeIcon}</button>`;
+
+                let starchHtml = '';
+                if (category.needsStarchOption) {
+                    const lastItemStarch = itemsInCart.length > 0 ? (itemsInCart[itemsInCart.length - 1].starchLevel || 'none') : 'none';
+                    starchHtml = `
+                        <div class="starch-options ${itemQuantity > 0 ? '' : 'hidden'}">
+                            <span class="text-sm font-medium mr-2 text-slate-300">Starch:</span>
+                            <button class="starch-btn ${lastItemStarch === 'none' ? 'selected' : ''}" onclick="updateStarchLevelForItemType('${item.id}', 'none', this)">None</button>
+                            <button class="starch-btn ${lastItemStarch === 'light' ? 'selected' : ''}" onclick="updateStarchLevelForItemType('${item.id}', 'light', this)">L (+₹5)</button>
+                            <button class="starch-btn ${lastItemStarch === 'medium' ? 'selected' : ''}" onclick="updateStarchLevelForItemType('${item.id}', 'medium', this)">M (+₹10)</button>
+                            <button class="starch-btn ${lastItemStarch === 'hard' ? 'selected' : ''}" onclick="updateStarchLevelForItemType('${item.id}', 'hard', this)">H (+₹15)</button>
+                        </div>`;
+                }
+
+                itemDiv.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between items-center text-center sm:text-left gap-4">
+                        <div class="flex-1">
+                            <p class="font-semibold text-white">${item.name || 'Unknown Item'}</p>
+                            ${priceText}
+                            ${starchHtml}
+                        </div>
+                        ${controlsHtml}
+                    </div>
+                    <div class="item-photos-container mt-4 pt-4 border-t border-white/10 flex justify-center sm:justify-start items-center gap-4 flex-wrap ${itemQuantity > 0 ? '' : 'hidden'}"></div>`;
+                dom.itemList.appendChild(itemDiv);
+                rerenderPhotoThumbnails(item.id);
+                delay += 50;
+            });
+        };
+
+        const getStarchCost = (level) => {
+            switch (level) {
+                case 'light':
+                    return 5;
+                case 'medium':
+                    return 10;
+                case 'hard':
+                    return 15;
+                default:
+                    return 0;
+            }
+        };
+
+        const getCartSubtotal = () => {
+            let subtotal = 0;
+            cart.forEach(item => {
+                const starchCost = item.starchLevel ? getStarchCost(item.starchLevel) : 0;
+                subtotal += (typeof item.basePrice === 'number' ? item.basePrice : 0) + starchCost;
+            });
+            return subtotal;
+        };
+
+
+        const addItemToCart = (itemId, basePrice, dataUrl) => {
+            const itemData = findItemData(itemId);
+            if (!itemData) return;
+            const categoryData = findCategoryData(itemId);
+            const uniqueId = `cart-item-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+
+            let starchToApply = categoryData?.needsStarchOption ? 'none' : null;
+            const lastItemOfSameType = cart.filter(item => item.id === itemId).pop();
+            if (lastItemOfSameType && lastItemOfSameType.starchLevel) {
+                starchToApply = lastItemOfSameType.starchLevel;
+            }
+
+            // AUTO-ASSIGN SERVICE ID if currentService is null (Voice Context)
+            let sId = currentService;
+            if (!sId) {
+                // Find service for this item
+                for (const serId in servicesData) {
+                    for (const catId in servicesData[serId].categories) {
+                        if (servicesData[serId].categories[catId].items.some(i => i.id === itemId)) {
+                            sId = serId;
+                            break;
+                        }
+                    }
+                    if (sId) break;
+                }
+            }
+
+            cart.push({
+                id: itemId,
+                uniqueId: uniqueId,
+                name: itemData.name,
+                basePrice: basePrice,
+                starchLevel: starchToApply,
+                serviceId: sId || 'wash-fold' // Fallback
+            });
+
+            if (dataUrl) {
+                capturedPhotos[uniqueId] = dataUrl;
+            }
+
+            rerenderItemCard(itemId, 'add');
+            updateOrderSummary();
+            // Voice feedback is handled by caller or general feedback
+        };
+
+        const updateStarchLevelForItemType = (itemId, level, buttonElement) => {
+            const lastItemIndex = cart.findLastIndex(item => item.id === itemId);
+            if (lastItemIndex > -1) {
+                const uniqueId = cart[lastItemIndex].uniqueId;
+                updateStarchLevel(uniqueId, level);
+                if (buttonElement) {
+                    const optionsContainer = buttonElement.closest('.starch-options');
+                    if (optionsContainer) {
+                        optionsContainer.querySelectorAll('.starch-btn').forEach(btn => btn.classList.remove('selected'));
+                        buttonElement.classList.add('selected');
+                    }
+                } else {
+                    rerenderItemCard(itemId);
+                }
+            }
+        };
+
+        const updateStarchLevel = (uniqueId, level) => {
+            const itemIndex = cart.findIndex(item => item.uniqueId === uniqueId);
+            if (itemIndex > -1) {
+                cart[itemIndex].starchLevel = level;
+                rerenderPhotoThumbnails(cart[itemIndex].id);
+                updateOrderSummary();
+            }
+        };
+
+        const requestPhotoAndAddItem = (itemId, buttonElement) => {
+            if (isProcessingClick) return;
+
+            // REMOVED SERVICE SWITCHING BLOCKING LOGIC HERE - MIXED SERVICES NOW ALLOWED
+
+            const itemData = findItemData(itemId);
+            if (!itemData) {
+                alert("Error: Item details not found.");
+                return;
+            }
+
+            isProcessingClick = true;
+            if (buttonElement) buttonElement.disabled = true;
+            setTimeout(() => {
+                isProcessingClick = false;
+                if (buttonElement) buttonElement.disabled = false;
+            }, 1000);
+
+            let basePrice = 0;
+            if (itemData.needsSize === true) {
+                let sizeInput = prompt(`Enter size (in sq. ft.) for ${itemData.name}:`, "");
+                let size = parseFloat(sizeInput);
+                if (isNaN(size) || size <= 0) {
+                    alert("Please enter a valid size.");
+                    return;
+                }
+                basePrice = size * itemData.pricePerUnit;
+                addItemToCart(itemId, basePrice, null);
+                return;
+            }
+            if (itemData.customPrice) {
+                let priceInput = prompt(`Enter custom price for ${itemData.name}:`, "");
+                basePrice = parseFloat(priceInput);
+                if (isNaN(basePrice) || basePrice <= 0) {
+                    alert("Please enter a valid price.");
+                    return;
+                }
+            } else {
+                basePrice = itemData.price;
+            }
+
+            if (itemData.cameraNeeded === true) {
+                currentItemIdForCamera = itemId;
+                currentItemPriceForCamera = basePrice;
+                openCameraModal(itemId);
+            } else {
+                addItemToCart(itemId, basePrice, null);
+            }
+        };
+
+
+        const removeItemFromCart = (itemId) => {
+            const lastItemIndex = cart.findLastIndex(item => item.id === itemId);
+            if (lastItemIndex > -1) {
+                const uniqueId = cart[lastItemIndex].uniqueId;
+                cart.splice(lastItemIndex, 1);
+                delete capturedPhotos[uniqueId];
+                rerenderItemCard(itemId, 'remove');
+                updateOrderSummary();
+            }
+        };
+
+        const removeSpecificCartItem = (uniqueId) => {
+            const itemIndex = cart.findIndex(item => item.uniqueId === uniqueId);
+            if (itemIndex > -1) {
+                const itemId = cart[itemIndex].id;
+                cart.splice(itemIndex, 1);
+                delete capturedPhotos[uniqueId];
+                rerenderItemCard(itemId, 'remove');
+                updateOrderSummary();
+            }
+        };
+
+        const rerenderPhotoThumbnails = (itemId) => {
+            const itemCard = document.getElementById(`item-card-${itemId}`);
+            if (!itemCard) return;
+            const photoContainer = itemCard.querySelector('.item-photos-container');
+            if (!photoContainer) return;
+            photoContainer.innerHTML = '';
+            const itemsInCart = cart.filter(item => item.id === itemId);
+            photoContainer.classList.toggle('hidden', itemsInCart.length === 0);
+
+            itemsInCart.forEach(cartItem => {
+                const photoUrl = capturedPhotos[cartItem.uniqueId];
+                const itemStarchCost = cartItem.starchLevel ? getStarchCost(cartItem.starchLevel) : 0;
+                const totalItemPrice = cartItem.basePrice + itemStarchCost;
+
+                let itemHtml = '';
+                if (photoUrl) {
+                    itemHtml = `<img src="${photoUrl}" class="photo-thumbnail" alt="Item photo">`;
+                } else {
+                    const itemData = findItemData(cartItem.id);
+                    if (itemData && itemData.cameraNeeded) {
+                        itemHtml = `<div class="photo-thumbnail-placeholder"><i class="bi bi-tag-fill"></i></div>`;
+                    }
+                }
+
+                if (itemHtml) {
+                    const thumbWrapper = document.createElement('div');
+                    thumbWrapper.className = 'photo-thumbnail-wrapper';
+                    thumbWrapper.innerHTML = `
+                            ${itemHtml}
+                            <div class="photo-thumbnail-price">₹${totalItemPrice.toFixed(0)}</div>
+                            <div class="photo-thumbnail-remove" onclick="removeSpecificCartItem('${cartItem.uniqueId}')">&times;</div>
+                        `;
+                    photoContainer.appendChild(thumbWrapper);
+                }
+            });
+        }
+
+        const rerenderItemCard = (itemId, action = 'add') => {
+            const itemCard = document.getElementById(`item-card-${itemId}`);
+            if (!itemCard) return;
+            const itemData = findItemData(itemId);
+            const categoryData = findCategoryData(itemId);
+            if (!itemData) return;
+
+            const itemsInCart = cart.filter(cartItem => cartItem.id === itemId);
+            const itemQuantity = itemsInCart.length;
+            const cameraIcon = itemData.cameraNeeded ? `<i class="bi bi-camera-fill text-xs ml-2"></i>` : '';
+            const sizeIcon = itemData.needsSize ? `<i class="bi bi-rulers text-xs ml-2"></i>` : '';
+
+            let controlsHtml = '';
+            if (itemQuantity > 0) {
+                controlsHtml = `<div class="flex items-center gap-4 flex-shrink-0"><button onclick="removeItemFromCart('${itemId}')" class="quantity-btn w-10 h-10 flex items-center justify-center"><i class="bi bi-dash-lg"></i></button><span class="quantity-text font-bold text-lg w-8 text-center text-white">${itemQuantity}</span><button onclick="requestPhotoAndAddItem('${itemId}', this)" class="quantity-btn w-10 h-10 flex items-center justify-center"><i class="bi bi-plus-lg"></i>${cameraIcon}${sizeIcon}</button></div>`;
+            } else {
+                controlsHtml = `<button onclick="requestPhotoAndAddItem('${itemId}', this)" class="add-item-btn font-bold py-2 px-4 flex items-center gap-2 transition text-sm flex-shrink-0"><i class="bi bi-plus-lg text-xl"></i> Add Item ${cameraIcon}${sizeIcon}</button>`;
+            }
+
+            const mainRow = itemCard.querySelector('.flex-col.sm\\:flex-row');
+            const controlsContainer = mainRow ? mainRow.children[1] : null;
+
+            if (controlsContainer) {
+                controlsContainer.innerHTML = controlsHtml;
+            }
+
+            const starchContainer = itemCard.querySelector('.starch-options');
+            if (starchContainer) {
+                if (itemQuantity > 0 && categoryData?.needsStarchOption) {
+                    starchContainer.classList.remove('hidden');
+                    const lastItemStarch = itemsInCart[itemQuantity - 1]?.starchLevel || 'none';
+                    starchContainer.querySelectorAll('.starch-btn').forEach(btn => {
+                        const btnLevel = btn.textContent.split(' ')[0].toLowerCase();
+                        const levelMatch = (lastItemStarch === 'none' && btnLevel === 'none') || (lastItemStarch !== 'none' && btn.textContent.toLowerCase().startsWith(lastItemStarch.charAt(0)));
+                        btn.classList.toggle('selected', levelMatch);
+                    });
+                } else {
+                    starchContainer.classList.add('hidden');
+                }
+            }
+
+            rerenderPhotoThumbnails(itemId);
+
+            const quantityText = itemCard.querySelector('.quantity-text');
+            if (quantityText) {
+                const animationClass = action === 'add' ? 'pop-animation' : 'shake-animation';
+                quantityText.classList.remove('pop-animation', 'shake-animation');
+                void quantityText.offsetWidth;
+                quantityText.classList.add(animationClass);
+            }
+            if (action === 'add') {
+                itemCard.classList.remove('sparkle-animation');
+                void itemCard.offsetWidth;
+                itemCard.classList.add('sparkle-animation');
+            }
+        };
+
+
+        const updateOrderSummary = () => {
+            const subtotal = getCartSubtotal();
+            const itemCount = cart.length;
+
+            let totalBeforeGST = subtotal + finalNegotiationAdjustment;
+            let total = totalBeforeGST;
+
+            if (itemCount > 0) {
+                dom.checkoutButton.disabled = false;
+                dom.orderSummary.classList.remove('translate-y-[110%]');
+            } else {
+                dom.checkoutButton.disabled = true;
+                dom.orderSummary.classList.add('translate-y-[110%]');
+            }
+
+            dom.totalPrice.textContent = total.toFixed(2);
+            dom.cartItemCount.textContent = `${itemCount} total item(s)`;
+        };
+
+        const openCameraModal = (itemId) => {
+            currentItemIdForCamera = itemId;
+            dom.cameraModal.classList.remove('hidden');
+            showCameraView();
+            startCamera();
+        };
+
+        const closeCameraModal = () => {
+            dom.cameraModal.classList.add('hidden');
+            stopCamera();
+            currentItemIdForCamera = null;
+            currentItemPriceForCamera = 0;
+        };
+
+        const startCamera = async () => {
+            try {
+                if (currentStream) {
+                    currentStream.getTracks().forEach(track => track.stop());
+                }
+                currentStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'environment'
+                    },
+                    audio: false
+                });
+                dom.video.srcObject = currentStream;
+                document.getElementById('camera-loading').classList.add('hidden');
+            } catch (err) {
+                alert("Could not access camera.");
+                closeCameraModal();
+            }
+        };
+
+        const stopCamera = () => {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                dom.video.srcObject = null;
+                currentStream = null;
+            }
+        };
+
+        const showCameraView = () => {
+            dom.cameraView.classList.remove('hidden');
+            dom.snapshotView.classList.add('hidden');
+            dom.cameraControls.classList.remove('hidden');
+            dom.snapshotControls.classList.add('hidden');
+        };
+
+        const showSnapshotView = () => {
+            dom.cameraView.classList.add('hidden');
+            dom.snapshotView.classList.remove('hidden');
+            dom.cameraControls.classList.add('hidden');
+            dom.snapshotControls.classList.remove('hidden');
+        };
+
+        dom.captureBtn.addEventListener('click', () => {
+            dom.canvas.width = dom.video.videoWidth;
+            dom.canvas.height = dom.video.videoHeight;
+            const context = dom.canvas.getContext('2d');
+            context.drawImage(dom.video, 0, 0, dom.canvas.width, dom.canvas.height);
+            dom.snapshotImage.src = dom.canvas.toDataURL('image/jpeg');
+            showSnapshotView();
+            stopCamera();
+        });
+
+        dom.retakeBtn.addEventListener('click', () => {
+            showCameraView();
+            startCamera();
+        });
+
+        dom.savePhotoBtn.addEventListener('click', () => {
+            if (isProcessingClick) return;
+            const itemId = currentItemIdForCamera;
+            const dataUrl = dom.snapshotImage.src;
+            const basePrice = currentItemPriceForCamera;
+
+            if (!itemId || !dataUrl) {
+                alert("Error: Could not save item.");
+                closeCameraModal();
+                return;
+            }
+            isProcessingClick = true;
+            dom.savePhotoBtn.disabled = true;
+            setTimeout(() => {
+                isProcessingClick = false;
+                dom.savePhotoBtn.disabled = false;
+            }, 1000);
+
+            addItemToCart(itemId, basePrice, dataUrl);
+            closeCameraModal();
+        });
+
+
+        const generatePdfBill = (doc, orderDetails, startY) => {
+            let y = startY;
+            const lineSpacing = 7;
+            const indent = 10;
+            const col2 = 120;
+            const col3 = 145;
+            const col4 = 195;
+
+            doc.setFontSize(18);
+            doc.text("Rainbow Laundry Services Bill", 105, y, {
+                align: 'center'
+            });
+            y += lineSpacing * 2;
+            doc.setFontSize(12);
+            doc.text(`Customer: ${orderDetails.customerName}`, indent, y);
+            y += lineSpacing;
+            doc.text(`Phone: ${orderDetails.customerPhone}`, indent, y);
+            y += lineSpacing;
+            doc.text(`Total Pieces: ${orderDetails.totalPieces || orderDetails.itemCount}`, indent, y);
+            y += lineSpacing;
+            doc.text(`Order Date: ${orderDetails.orderDate}`, indent, y);
+            y += lineSpacing;
+
+            doc.setFont(undefined, 'bold');
+            doc.text(`Expected Delivery: ${orderDetails.deliveryDate}`, indent, y);
+            doc.setFont(undefined, 'normal');
+            y += lineSpacing * 1.5;
+
+            doc.setLineWidth(0.2);
+            doc.line(indent, y, 200, y);
+            y += lineSpacing;
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'bold');
+            doc.text("Item", indent, y);
+            doc.text("Qty", col2, y);
+            doc.text("Price", col3, y);
+            doc.text("Total", col4, y, {
+                align: 'right'
+            });
+            doc.setFont(undefined, 'normal');
+            y += lineSpacing * 0.5;
+            doc.line(indent, y, 200, y);
+            y += lineSpacing;
+
+            let subtotal = 0;
+            const billItems = {};
+            if (orderDetails.cart && Array.isArray(orderDetails.cart)) {
+                orderDetails.cart.forEach(cartItem => {
+                    const key = `${cartItem.id}-${cartItem.starchLevel || 'none'}`;
+                    if (!billItems[key]) {
+                        billItems[key] = {
+                            name: cartItem.name,
+                            starchLevel: cartItem.starchLevel,
+                            basePrice: cartItem.basePrice,
+                            quantity: 0,
+                            total: 0
+                        };
+                    }
+                    billItems[key].quantity++;
+                    const starchCost = cartItem.starchLevel ? getStarchCost(cartItem.starchLevel) : 0;
+                    const itemTotal = (typeof cartItem.basePrice === 'number' ? cartItem.basePrice : 0) + starchCost;
+                    billItems[key].total += itemTotal;
+                    subtotal += itemTotal;
+                });
+            }
+
+            for (const key in billItems) {
+                const item = billItems[key];
+                const starchCost = item.starchLevel ? getStarchCost(item.starchLevel) : 0;
+                const pricePerItem = (typeof item.basePrice === 'number' ? item.basePrice : 0) + starchCost;
+                let starchLabel = '';
+                if (item.starchLevel && item.starchLevel !== 'none') {
+                    starchLabel = ` (${item.starchLevel.charAt(0).toUpperCase()}${item.starchLevel.slice(1)})`;
+                }
+                const splitName = doc.splitTextToSize(item.name + starchLabel, col2 - indent - 2);
+                doc.text(splitName, indent, y);
+                const nameLines = Array.isArray(splitName) ? splitName.length : 1;
+                doc.text(item.quantity.toString(), col2, y);
+                doc.text(`₹${pricePerItem.toFixed(2)}`, col3, y);
+                doc.text(`₹${item.total.toFixed(2)}`, col4, y, {
+                    align: 'right'
+                });
+                y += lineSpacing * nameLines;
+                if (y > 270) {
+                    doc.addPage();
+                    y = 15;
+                }
+            }
+
+            doc.line(indent, y, 200, y);
+            y += lineSpacing;
+            doc.setFontSize(12);
+            doc.text("Subtotal:", col3 - 5, y);
+            doc.text(`₹${subtotal.toFixed(2)}`, col4, y, {
+                align: 'right'
+            });
+            y += lineSpacing;
+
+            const expressCharge = orderDetails.expressCharge || 0;
+            if (expressCharge > 0) {
+                doc.text("Express Charge:", col3 - 5, y);
+                doc.text(`₹${expressCharge.toFixed(2)}`, col4, y, {
+                    align: 'right'
+                });
+                y += lineSpacing;
+            }
+
+            const negotiationAmount = orderDetails.negotiation || 0;
+            if (negotiationAmount < 0) {
+                doc.text("Discount:", col3 - 5, y);
+                doc.text(`₹${negotiationAmount.toFixed(2)}`, col4, y, {
+                    align: 'right'
+                });
+                y += lineSpacing;
+            }
+
+            let finalTotal = orderDetails.total;
+            doc.line(indent, y, 200, y);
+            y += lineSpacing;
+            doc.setFont(undefined, 'bold');
+            doc.text("Total Amount:", col3 - 5, y);
+            doc.text(`₹${finalTotal.toFixed(2)}`, col4, y, {
+                align: 'right'
+            });
+
+            y += lineSpacing * 2;
+            doc.setLineWidth(0.5);
+            doc.line(5, y, 205, y);
+            y += lineSpacing;
+
+            return y;
+        }
+
+        const showHistoryScreen = () => {
+            loadOrderHistory();
+            showScreen(3);
+        }
+
+        // SEARCH FILTER LOGIC
+        document.getElementById('history-search-input').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const items = document.querySelectorAll('#history-list-container .service-card');
+
+            items.forEach(item => {
+                const name = item.querySelector('.customer-name').textContent.toLowerCase();
+                const id = item.querySelector('.order-id').textContent.toLowerCase();
+                const phone = item.getAttribute('data-phone') || "";
+
+                if (name.includes(searchTerm) || id.includes(searchTerm) || phone.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+
+        const loadOrderHistory = () => {
+            const historyContainer = document.getElementById('history-list-container');
+            historyContainer.innerHTML = '';
+            let history = [];
+            try {
+                history = JSON.parse(localStorage.getItem('rainbowLaundryHistory')) || [];
+            } catch (e) {
+                history = [];
+            }
+
+            let totalEarnings = 0;
+            history.forEach(order => {
+                if (typeof order.total === 'number') {
+                    totalEarnings += order.total;
+                }
+            });
+            const totalEarningsDisplay = document.getElementById('total-earnings-display');
+            if (totalEarningsDisplay) {
+                totalEarningsDisplay.textContent = `₹${totalEarnings.toFixed(2)}`;
+            }
+
+            if (history.length === 0) {
+                historyContainer.innerHTML = '<p class="text-slate-300 text-center">No order history found.</p>';
+                return;
+            }
+
+            history.reverse().forEach(order => {
+                const orderCard = document.createElement('div');
+                orderCard.className = 'service-card p-4 rounded-lg';
+                orderCard.setAttribute('onclick', `showHistoryDetail('${order.orderId}')`);
+                // Store phone for search
+                orderCard.setAttribute('data-phone', order.customerPhone);
+
+                let expressChargeHtml = '';
+                if (order.expressCharge && order.expressCharge > 0) {
+                    expressChargeHtml = `<p class="text-sm text-yellow-300">Incl. Express: ₹${order.expressCharge.toFixed(2)}</p>`;
+                }
+
+                let negotiationHtml = '';
+                if (order.negotiation && order.negotiation < 0) {
+                    negotiationHtml = `<p class="text-sm text-green-300">Discount: ₹${order.negotiation.toFixed(2)}</p>`;
+                }
+
+                orderCard.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <div>
+                            <p class="font-bold text-lg text-white customer-name">${order.customerName}</p>
+                            <p class="text-sm text-slate-300 order-id">${order.orderId}</p>
+                        </div>
+                        <div class="text-left sm:text-right">
+                            <p class="font-bold text-xl text-yellow-300">₹${order.total.toFixed(2)}</p>
+                            ${negotiationHtml} ${expressChargeHtml}
+                            <p class="text-sm text-slate-300">${order.totalPieces} pieces</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-white/10 text-sm space-y-1 text-slate-300 flex justify-between items-end">
+                        <div>
+                            <p><strong>Ordered:</strong> ${order.orderDate}</p>
+                            <p><strong>Delivery:</strong> ${order.deliveryDate}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="tel:${order.customerPhone}" onclick="event.stopPropagation();" class="bg-teal-600 hover:bg-teal-500 text-white font-bold py-1 px-3 rounded-lg text-sm transition flex items-center gap-2">
+                                <i class="bi bi-telephone-fill"></i> Call
+                            </a>
+                            <button onclick="event.stopPropagation(); downloadSingleBill('${order.orderId}')" class="bg-green-500 hover:bg-green-600 text-white font-bold py-1 px-3 rounded-lg text-sm transition flex items-center gap-2">
+                                <i class="bi bi-file-earmark-pdf"></i> Bill
+                            </button>
+                        </div>
+                    </div>
+                `;
+                historyContainer.appendChild(orderCard);
+            });
+        }
+
+        // --- NEW DASHBOARD LOGIC ---
+
+        const showDashboardScreen = () => {
+            updateDashboardStats();
+            showScreen(4);
+        }
+
+        const updateDashboardStats = () => {
+            let history = [];
+            try {
+                history = JSON.parse(localStorage.getItem('rainbowLaundryHistory')) || [];
+            } catch (e) {
+                history = [];
+            }
+
+            const now = new Date();
+            const todayStr = now.toLocaleDateString('en-CA'); // YYYY-MM-DD
+
+            let todaySales = 0;
+            let todayCount = 0;
+            let pendingDeliveries = [];
+
+            history.forEach(order => {
+                // Check if order date contains today's date string (orderDate is "Month DD, YYYY at HH:MM")
+                // Parsing manually to match format
+                const orderDateObj = new Date(order.orderId.split('-')[1] * 1); // Get timestamp from ID is more reliable
+                if (orderDateObj.toLocaleDateString('en-CA') === todayStr) {
+                    todaySales += order.total;
+                    todayCount++;
+                }
+
+                // Delivery logic
+                // deliveryDate format is "Month DD, YYYY"
+                const deliveryDate = new Date(order.deliveryDate);
+                // Simple comparison: if delivery date is today or future
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+
+                if (deliveryDate >= today) {
+                    pendingDeliveries.push(order);
+                }
+            });
+
+            // Sort pending deliveries by date
+            pendingDeliveries.sort((a, b) => new Date(a.deliveryDate) - new Date(b.deliveryDate));
+
+            document.getElementById('dash-today-sales').textContent = `₹${todaySales.toFixed(2)}`;
+            document.getElementById('dash-today-count').textContent = todayCount;
+            document.getElementById('dash-pending-delivery').textContent = pendingDeliveries.length;
+
+            const upcomingList = document.getElementById('dash-upcoming-list');
+            upcomingList.innerHTML = '';
+
+            if (pendingDeliveries.length === 0) {
+                upcomingList.innerHTML = '<p class="text-slate-400 italic">No upcoming deliveries found.</p>';
+            } else {
+                pendingDeliveries.slice(0, 5).forEach(order => {
+                    const div = document.createElement('div');
+                    div.className = 'bg-white/10 p-3 rounded-lg flex justify-between items-center';
+                    div.innerHTML = `
+                        <div>
+                            <p class="font-bold text-yellow-300 text-sm">${order.customerName}</p>
+                            <p class="text-xs text-slate-300">Due: ${order.deliveryDate}</p>
+                        </div>
+                        <div class="text-right">
+                             <p class="font-bold text-white text-sm">₹${order.total.toFixed(0)}</p>
+                             <p class="text-xs text-slate-400">${order.totalPieces} pcs</p>
+                        </div>
+                    `;
+                    upcomingList.appendChild(div);
+                });
+            }
+        }
+
+        const downloadFullHistory = () => {
+            let history = JSON.parse(localStorage.getItem('rainbowLaundryHistory')) || [];
+            if (history.length === 0) return;
+
+            const {
+                jsPDF
+            } = window.jspdf;
+            const doc = new jsPDF();
+            let currentY = 15;
+
+            for (const order of history) {
+                if (currentY > 200) {
+                    doc.addPage();
+                    currentY = 15;
+                }
+                currentY = generatePdfBill(doc, order, currentY);
+            }
+            doc.save(`RainbowLaundry_History.pdf`);
+        }
+
+        const downloadSingleBill = (orderId) => {
+            let history = JSON.parse(localStorage.getItem('rainbowLaundryHistory')) || [];
+            const order = history.find(o => o.orderId === orderId);
+            if (!order) return;
+
+            const {
+                jsPDF
+            } = window.jspdf;
+            const doc = new jsPDF();
+            generatePdfBill(doc, order, 15);
+            doc.save(order.pdfFile || `Bill_${order.orderId}.pdf`);
+        }
+
+
+        const saveOrderToHistory = (orderSummary) => {
+            let history = JSON.parse(localStorage.getItem('rainbowLaundryHistory')) || [];
+            history.push(orderSummary);
+            localStorage.setItem('rainbowLaundryHistory', JSON.stringify(history));
+        }
+
+        const showHistoryDetail = (orderId) => {
+            if (!orderId) return;
+            let history = JSON.parse(localStorage.getItem('rainbowLaundryHistory')) || [];
+            const order = history.find(o => o.orderId === orderId);
+            if (!order) return;
+
+            document.getElementById('history-detail-name').textContent = order.customerName;
+            document.getElementById('history-detail-phone').textContent = order.customerPhone;
+            document.getElementById('history-detail-call-btn').href = `tel:${order.customerPhone}`; // Set Call Link
+            document.getElementById('history-detail-id').textContent = order.orderId;
+            document.getElementById('history-detail-order-date').textContent = order.orderDate;
+            document.getElementById('history-detail-delivery-date').textContent = order.deliveryDate;
+            document.getElementById('history-detail-total-pieces').textContent = `Total Pieces: ${order.totalPieces}`;
+
+            const itemsContainer = document.getElementById('history-detail-items');
+            itemsContainer.innerHTML = '';
+            let subtotal = 0;
+            const billItems = {};
+
+            if (order.cart && Array.isArray(order.cart)) {
+                order.cart.forEach(cartItem => {
+                    const key = `${cartItem.id}-${cartItem.starchLevel || 'none'}`;
+                    if (!billItems[key]) {
+                        billItems[key] = {
+                            name: cartItem.name,
+                            starchLevel: cartItem.starchLevel,
+                            basePrice: cartItem.basePrice,
+                            quantity: 0,
+                            total: 0
+                        };
+                    }
+                    billItems[key].quantity++;
+                    const starchCost = cartItem.starchLevel ? getStarchCost(cartItem.starchLevel) : 0;
+                    const itemTotal = (typeof cartItem.basePrice === 'number' ? cartItem.basePrice : 0) + starchCost;
+                    billItems[key].total += itemTotal;
+                    subtotal += itemTotal;
+                });
+            }
+
+            for (const key in billItems) {
+                const item = billItems[key];
+                const itemRow = document.createElement('div');
+                itemRow.className = 'flex justify-between text-white';
+
+                let starchLabel = '';
+                if (item.starchLevel && item.starchLevel !== 'none') {
+                    starchLabel = ` (${item.starchLevel.charAt(0).toUpperCase()})`;
+                }
+
+                itemRow.innerHTML = `<span>${item.quantity} x ${item.name}${starchLabel}</span><span>₹${item.total.toFixed(2)}</span>`;
+                itemsContainer.appendChild(itemRow);
+            }
+
+            document.getElementById('history-detail-subtotal').textContent = `₹${subtotal.toFixed(2)}`;
+
+            const expressRow = document.getElementById('history-detail-express-row');
+            if (order.expressCharge && order.expressCharge > 0) {
+                document.getElementById('history-detail-express').textContent = `₹${order.expressCharge.toFixed(2)}`;
+                expressRow.classList.remove('hidden');
+            } else {
+                expressRow.classList.add('hidden');
+            }
+
+            const negotiationRow = document.getElementById('history-detail-negotiation-row');
+            if (order.negotiation && order.negotiation < 0) {
+                document.getElementById('history-detail-negotiation-label').textContent = "Discount:";
+                document.getElementById('history-detail-negotiation').textContent = `₹${order.negotiation.toFixed(2)}`;
+                negotiationRow.classList.remove('hidden');
+            } else {
+                negotiationRow.classList.add('hidden');
+            }
+
+            document.getElementById('history-detail-total').textContent = `₹${order.total.toFixed(2)}`;
+
+            const filesContainer = document.getElementById('history-detail-files');
+            filesContainer.innerHTML = '';
+            if (order.pdfFile) {
+                filesContainer.innerHTML += `<p><i class="bi bi-file-earmark-pdf-fill"></i> ${order.pdfFile}</p>`;
+            }
+            if (order.zipFile) {
+                filesContainer.innerHTML += `<p><i class="bi bi-file-earmark-zip-fill"></i> ${order.zipFile}</p>`;
+            }
+
+            dom.historyDetailModal.classList.remove('hidden');
+        }
+
+        const promptClearHistory = () => {
+            if (confirm("Delete all order history?")) {
+                localStorage.removeItem('rainbowLaundryHistory');
+                loadOrderHistory();
+            }
+        }
+
+        const openDatePickerModal = () => {
+            const todayStr = getFormattedDate(new Date());
+            dom.modalDeliveryDateInput.setAttribute('min', todayStr);
+            dom.modalDeliveryDateInput.value = todayStr;
+            dom.datePickerModal.classList.remove('hidden');
+        }
+
+        const closeDatePickerModal = () => {
+            dom.datePickerModal.classList.add('hidden');
+        }
+
+        const openNegotiationPromptModal = () => {
+            dom.negotiationPromptModal.classList.remove('hidden');
+        }
+
+        const closeNegotiationPromptModal = () => {
+            dom.negotiationPromptModal.classList.add('hidden');
+        }
+
+        const openNegotiationAdjustModal = () => {
+            closeNegotiationPromptModal();
+            const originalTotal = getCartSubtotal();
+            dom.negotiationOriginalTotal.textContent = originalTotal.toFixed(2);
+            dom.negotiationAdjustmentAmount.value = '0';
+            dom.negotiationNewTotal.textContent = originalTotal.toFixed(2);
+            dom.negotiationAdjustModal.classList.remove('hidden');
+            dom.negotiationAdjustmentAmount.focus();
+        }
+
+        const closeNegotiationAdjustModal = () => {
+            dom.negotiationAdjustModal.classList.add('hidden');
+        }
+
+        const updateNegotiationNewTotal = () => {
+            const originalTotal = getCartSubtotal();
+            const adjustment = parseFloat(dom.negotiationAdjustmentAmount.value) || 0;
+            const newTotal = originalTotal + adjustment;
+            dom.negotiationNewTotal.textContent = newTotal.toFixed(2);
+        }
+
+        const processNegotiationAdjustment = () => {
+            finalNegotiationAdjustment = parseFloat(dom.negotiationAdjustmentAmount.value) || 0;
+            updateOrderSummary();
+            closeNegotiationAdjustModal();
+            openDatePickerModal();
+        }
+
+        const promptForNegotiation = () => {
+            const customerNameInput = document.getElementById('customerName');
+            const phoneInput = document.getElementById('customerPhone');
+            const customerName = customerNameInput.value.trim();
+            const customerPhone = phoneInput.value.trim().replace(/\D/g, '');
+
+            if (!customerName) {
+                alert("Please enter the customer's name.");
+                customerNameInput.focus();
+                return;
+            }
+            if (customerPhone.length < 10) {
+                alert("Please enter a valid WhatsApp number.");
+                phoneInput.focus();
+                return;
+            }
+            if (cart.length === 0) {
+                alert("Your cart is empty.");
+                return;
+            }
+
+            const serviceId = cart[0].serviceId;
+            const isNegotiable = servicesData[serviceId]?.negotiable === true;
+            finalNegotiationAdjustment = 0;
+
+            if (isNegotiable) {
+                openNegotiationPromptModal();
+            } else {
+                openDatePickerModal();
+            }
+        }
+
+        // Add Enter key listeners to Footer Inputs
+        document.getElementById('customerName').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') promptForNegotiation();
+        });
+        document.getElementById('customerPhone').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') promptForNegotiation();
+        });
+
+
+        const processOrder = (deliveryDate) => {
+            const customerNameInput = document.getElementById('customerName');
+            const phoneInput = document.getElementById('customerPhone');
+            const customerName = customerNameInput.value.trim();
+            let finalCustomerPhone = phoneInput.value.trim().replace(/\D/g, '');
+            if (finalCustomerPhone.length === 10 && !finalCustomerPhone.startsWith('91')) {
+                finalCustomerPhone = '91' + finalCustomerPhone;
+            }
+
+            // AUTO-CALCULATE TOTAL PIECES
+            const totalPieces = cart.length;
+
+            const now = new Date();
+            const orderTimestamp = now.toLocaleString('en-IN', {
+                dateStyle: 'long',
+                timeStyle: 'short'
+            });
+            const todayStr = getFormattedDate(new Date());
+
+            let expressCharge = 0;
+            if (deliveryDate === todayStr) {
+                const chargeInput = prompt("Same-day delivery: Enter Express Charge amount (0 if none):", "0");
+                if (chargeInput === null) return;
+                expressCharge = parseFloat(chargeInput) || 0;
+            }
+
+            // Format for Display
+            const formattedDeliveryDate = new Date(deliveryDate + 'T00:00:00').toLocaleDateString('en-IN', {
+                dateStyle: 'long'
+            });
+
+            // Format for Google Calendar (YYYYMMDD)
+            const calendarDate = deliveryDate.replace(/-/g, '');
+
+            const orderId = `RLS-${Date.now()}`;
+            const safeCustomerName = customerName.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+            const pdfFilename = `${safeCustomerName}_Bill_${orderId}.pdf`;
+            const timestamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+            const zipFilename = Object.keys(capturedPhotos).length > 0 ? `${safeCustomerName}_${timestamp}.zip` : null;
+
+            let subtotal = 0;
+            cart.forEach(cartItem => {
+                const starchCost = cartItem.starchLevel ? getStarchCost(cartItem.starchLevel) : 0;
+                subtotal += (typeof cartItem.basePrice === 'number' ? cartItem.basePrice : 0) + starchCost;
+            });
+
+            let finalTotal = subtotal + expressCharge + finalNegotiationAdjustment;
+
+            if (zipFilename) {
+                const zip = new JSZip();
+                let itemCounts = {};
+                cart.forEach(cartItem => {
+                    const photoDataUrl = capturedPhotos[cartItem.uniqueId];
+                    if (photoDataUrl) {
+                        const safeName = (cartItem.name || 'item').replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                        const count = (itemCounts[safeName] || 0) + 1;
+                        itemCounts[safeName] = count;
+                        const base64Data = photoDataUrl.split(',')[1];
+                        zip.file(`${safeName}_${count}.jpeg`, base64Data, {
+                            base64: true
+                        });
+                    }
+                });
+                zip.generateAsync({
+                    type: "blob"
+                }).then(content => saveAs(content, zipFilename));
+            }
+
+            // GROUP CART BY SERVICE FOR WHATSAPP
+            const itemsByService = {};
+            cart.forEach(item => {
+                const sId = item.serviceId;
+                const sName = servicesData[sId].name;
+                if (!itemsByService[sName]) itemsByService[sName] = [];
+                itemsByService[sName].push(item);
+            });
+
+            let billText = `*Thank you from Rainbow Laundry!*%0A%0A*Bill for: ${customerName}*%0A*Total Pieces: ${totalPieces}*%0A*Order Date: ${orderTimestamp}*%0A*Expected Delivery: ${formattedDeliveryDate}*%0A%0A*Order Summary:*%0A-----------------------------------%0A`;
+
+            for (const [serviceName, items] of Object.entries(itemsByService)) {
+                billText += `*--- ${serviceName} ---*%0A`;
+
+                const consolidatedItems = {};
+                items.forEach(cartItem => {
+                    const key = `${cartItem.id}-${cartItem.starchLevel || 'none'}`;
+                    if (!consolidatedItems[key]) {
+                        consolidatedItems[key] = {
+                            name: cartItem.name,
+                            starchLevel: cartItem.starchLevel,
+                            basePrice: cartItem.basePrice,
+                            quantity: 0,
+                            total: 0
+                        };
+                    }
+                    consolidatedItems[key].quantity++;
+                    const starchCost = cartItem.starchLevel ? getStarchCost(cartItem.starchLevel) : 0;
+                    const itemTotal = (typeof cartItem.basePrice === 'number' ? cartItem.basePrice : 0) + starchCost;
+                    consolidatedItems[key].total += itemTotal;
+                });
+
+                for (const key in consolidatedItems) {
+                    const item = consolidatedItems[key];
+                    billText += `${item.quantity} x ${item.name}`;
+                    const starchCost = item.starchLevel ? getStarchCost(item.starchLevel) : 0;
+                    if (item.starchLevel && item.starchLevel !== 'none') {
+                        billText += ` (${item.starchLevel.toUpperCase()} Starch) @ ₹${item.basePrice + starchCost}`;
+                    } else {
+                        billText += ` @ ₹${item.basePrice}`;
+                    }
+                    billText += ` = ₹${item.total}%0A`;
+                }
+            }
+
+            billText += `-----------------------------------%0A*Subtotal: ₹${subtotal.toFixed(2)}*%0A`;
+
+            if (expressCharge > 0) billText += `*Express Charge: ₹${expressCharge.toFixed(2)}*%0A`;
+            if (finalNegotiationAdjustment < 0) billText += `*Discount: ₹${finalNegotiationAdjustment.toFixed(2)}*%0A`;
+
+            billText += `-----------------------------------%0A*Total Amount: ₹${finalTotal.toFixed(2)}*%0A`;
+            billText += `%0AOur team will contact you shortly to confirm pickup.`;
+
+            const whatsappURL = `https://wa.me/${finalCustomerPhone}?text=${billText}`;
+
+            const orderSummary = {
+                orderId: orderId,
+                customerName: customerName,
+                customerPhone: finalCustomerPhone,
+                orderDate: orderTimestamp,
+                deliveryDate: formattedDeliveryDate,
+                total: finalTotal,
+                itemCount: cart.length,
+                totalPieces: totalPieces,
+                expressCharge: expressCharge,
+                negotiation: finalNegotiationAdjustment,
+                cart: JSON.parse(JSON.stringify(cart)),
+                pdfFile: pdfFilename,
+                zipFile: zipFilename
+            };
+            saveOrderToHistory(orderSummary);
+
+            // -- GOOGLE CALENDAR LINK GENERATION --
+            // Format: dates=YYYYMMDD/YYYYMMDD
+            // Using 9:00 AM to 10:00 AM on delivery day
+            const startDateTime = `${calendarDate}T090000`;
+            const endDateTime = `${calendarDate}T100000`;
+            const calendarTitle = encodeURIComponent(`Laundry Delivery: ${customerName}`);
+            const calendarDetails = encodeURIComponent(`Order ID: ${orderId}\nPhone: ${finalCustomerPhone}\nPieces: ${totalPieces}\nTotal: ₹${finalTotal}`);
+            const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${calendarTitle}&dates=${startDateTime}/${endDateTime}&details=${calendarDetails}`;
+
+            // Set buttons in modal
+            dom.successWhatsappBtn.href = whatsappURL;
+            dom.successCalendarBtn.href = googleCalendarUrl;
+
+            // Show success modal instead of opening window directly
+            dom.orderSuccessModal.classList.remove('hidden');
+            speakInTelugu(`Order processed. Total ${finalTotal} rupees.`, "Order processed successfully");
+        };
+
+        function closeSuccessModal() {
+            dom.orderSuccessModal.classList.add('hidden');
+            resetOrderForm();
+        }
+
+
+        const resetOrderForm = () => {
+            cart = [];
+            capturedPhotos = {};
+            finalNegotiationAdjustment = 0;
+            if (dom.itemList) dom.itemList.innerHTML = '';
+            currentService = null;
+            currentCategory = null;
+            updateOrderSummary();
+            showScreen(0);
+            try {
+                document.getElementById('customerName').value = '';
+                document.getElementById('customerPhone').value = '';
+            } catch (e) {}
+        };
+
+        // ==========================================
+        // VITRA VOICE ASSISTANT (TELUGU INTEGRATION)
+        // ==========================================
+        const synth = window.speechSynthesis;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let assistantState = 'idle'; // idle, standby, active
+        let silenceTimer = null;
+        const voiceBtn = document.getElementById('voice-assistant-btn');
+        const voiceTooltip = document.getElementById('voice-status-tooltip');
+
+        function initVitraAssistant() {
+            if (!SpeechRecognition) {
+                alert("Browser does not support Voice features.");
+                voiceBtn.style.display = 'none';
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true; // Keep listening
+            recognition.interimResults = false;
+            recognition.lang = 'te-IN'; // Telugu India (Mixed Input)
+
+            recognition.onstart = () => {
+                // If we started manually, go to standby
+                if (assistantState === 'idle') setAssistantState('standby');
+            };
+
+            recognition.onend = () => {
+                // Auto-restart loop
+                if (assistantState !== 'idle') {
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        console.log("Restart error", e);
+                        setAssistantState('idle'); // Fallback
+                    }
+                }
+            };
+
+            recognition.onresult = (event) => {
+                const current = event.resultIndex;
+                const transcript = event.results[current][0].transcript.toLowerCase().trim();
+                console.log(`[${assistantState}] Heard: ${transcript}`);
+                processVoiceInput(transcript);
+            };
+        }
+
+        function setAssistantState(newState) {
+            assistantState = newState;
+            voiceBtn.className = ''; // Reset classes
+            voiceTooltip.classList.remove('visible');
+
+            if (newState === 'idle') {
+                if (recognition) recognition.stop();
+                voiceTooltip.textContent = "Click to Start Vitra";
+            } else if (newState === 'standby') {
+                voiceBtn.classList.add('state-standby');
+                voiceTooltip.textContent = "Say 'Ok Vitra'";
+                voiceTooltip.classList.add('visible');
+            } else if (newState === 'active') {
+                voiceBtn.classList.add('state-active');
+                voiceTooltip.textContent = "Listening... (Cheppandi)";
+                voiceTooltip.classList.add('visible');
+                resetSilenceTimer();
+            }
+        }
+
+        function toggleVitraAssistant() {
+            if (!recognition) initVitraAssistant();
+
+            if (assistantState === 'idle') {
+                try {
+                    recognition.start();
+                    setAssistantState('standby');
+                    speakInTelugu("నమస్కారం, నేను విట్రా. చెప్పండి.", "Hello, I am Vitra. Say Ok Vitra.");
+                } catch (e) {
+                    console.error(e);
+                }
+            } else {
+                setAssistantState('idle');
+                speakInTelugu("", "Voice Assistant Off");
+            }
+        }
+
+        function processVoiceInput(text) {
+            let processedText = text;
+            let commandFoundInStandby = false;
+
+            // 1. WAKE WORD DETECTION
+            // If we are in standby (or already active), check for wake word
+            if (assistantState === 'standby' || assistantState === 'active') {
+                if (text.includes('vitra') || text.includes('ok') || text.includes('ఓకే') || text.includes('విట్రా') || text.includes('mitra')) {
+
+                    // Trigger Active State
+                    if (assistantState !== 'active') {
+                        setAssistantState('active');
+                        speakInTelugu("చెప్పండి", "Yes?"); // Short ack
+                    }
+
+                    // Remove wake words to check for remaining command
+                    processedText = text
+                        .replace('ok vitra', '')
+                        .replace('okay vitra', '')
+                        .replace('ok', '')
+                        .replace('okay', '')
+                        .replace('vitra', '')
+                        .replace('vithra', '')
+                        .replace('mitra', '')
+                        .replace('ఓకే', '')
+                        .replace('విట్రా', '')
+                        .trim();
+
+                    if (processedText.length > 0) {
+                        commandFoundInStandby = true;
+                    } else {
+                        return; // Just woke up, waiting for next utterance
+                    }
+                }
+            }
+
+            // 2. COMMAND PROCESSING (Active Mode or Single-Shot Command)
+            if (assistantState === 'active' || commandFoundInStandby) {
+                resetSilenceTimer(); // User spoke, keep awake
+
+                // Use the cleaned text if we stripped the wake word, otherwise original text
+                const commandText = processedText.length > 0 ? processedText : text;
+
+                // --- NAVIGATION ---
+                if (commandText.includes('dashboard') || commandText.includes('speedometer')) {
+                    showDashboardScreen();
+                    speakInTelugu("డాష్ బోర్డ్ ఓపెన్ చేస్తున్నా", "Opening Dashboard");
+                    return;
+                }
+                if (commandText.includes('history') || commandText.includes('charitra')) {
+                    showHistoryScreen();
+                    speakInTelugu("హిస్టరీ ఓపెన్ చేస్తున్నా", "Opening History");
+                    return;
+                }
+                if (commandText.includes('home') || commandText.includes('menu') || commandText.includes('back') || commandText.includes('venakki')) {
+                    showScreen(0);
+                    speakInTelugu("మెయిన్ మెనూ", "Main Menu");
+                    return;
+                }
+
+                // --- ACTIONS: ADD ITEM ---
+                // Matches: "add [item]", "[item] add cheyi", "[item] rayi"
+                if (commandText.includes('add') || commandText.includes('cheyi') || commandText.includes('jodinchu') || commandText.includes('రాయి') || commandText.includes('చేయి')) {
+                    // Simple extraction: remove keywords
+                    const keywords = ['add', 'cheyi', 'kuduru', 'rayi', 'pettu', 'జోడించు', 'రాయి', 'చేయి', 'rasuko', 'to', 'please', 'a', 'an'];
+                    let searchItem = commandText;
+                    keywords.forEach(k => searchItem = searchItem.replace(k, ''));
+                    searchItem = searchItem.trim();
+
+                    if (searchItem.length > 2) {
+                        findAndAddVoiceItem(searchItem);
+                    } else {
+                        speakInTelugu("ఏమి యాడ్ చేయాలో చెప్పలేదు", "What should I add?");
+                    }
+                    return;
+                }
+
+                // --- ACTIONS: CHECKOUT ---
+                if (commandText.includes('checkout') || commandText.includes('bill') || commandText.includes('payment') || commandText.includes('aipoindi')) {
+                    if (!dom.checkoutButton.disabled) {
+                        speakInTelugu("బిల్ చేస్తున్నాను", "Proceeding to checkout");
+                        promptForNegotiation();
+                    } else {
+                        speakInTelugu("కార్ట్ ఖాళీగా ఉంది", "Cart is empty");
+                    }
+                    return;
+                }
+
+                // --- ACTIONS: CLEAR ---
+                if (commandText.includes('clear') || commandText.includes('motham') || commandText.includes('empty')) {
+                    cart = [];
+                    updateOrderSummary();
+                    if (dom.itemList) dom.itemList.innerHTML = ''; // Clear UI if on item screen
+                    speakInTelugu("లిస్ట్ క్లియర్ చేశాను", "List cleared");
+                    return;
+                }
+            }
+        }
+
+        function findAndAddVoiceItem(keyword) {
+            // Search logic across all services
+            let bestMatch = null;
+            let matchType = null; // 'exact' or 'partial'
+
+            for (const sId in servicesData) {
+                for (const cId in servicesData[sId].categories) {
+                    const category = servicesData[sId].categories[cId];
+                    // Search items
+                    for (const item of category.items) {
+                        const iName = item.name.toLowerCase();
+
+                        // Exact match
+                        if (iName === keyword) {
+                            bestMatch = item;
+                            matchType = 'exact';
+                            break;
+                        }
+
+                        // Smart Match: Check if spoken keyword *includes* the item name
+                        // Example: Keyword "add casual shirt please" includes item "casual shirt"
+                        if (keyword.includes(iName) && matchType !== 'exact') {
+                            bestMatch = item;
+                            matchType = 'partial';
+                        }
+
+                        // Reverse Match (Fallback): Item name includes keyword (user said partial name)
+                        // Example: Keyword "shirt" is in item "casual shirt"
+                        if (iName.includes(keyword) && matchType !== 'exact' && matchType !== 'partial') {
+                            // Only use this if keyword is significant length (>3 chars) to avoid matching "a" or "the"
+                            if (keyword.length > 3) {
+                                bestMatch = item;
+                                matchType = 'fuzzy';
+                            }
+                        }
+                    }
+                    if (matchType === 'exact') break;
+                }
+                if (matchType === 'exact') break;
+            }
+
+            if (bestMatch) {
+                // Determine price
+                let price = bestMatch.price || 0;
+                // Add to cart
+                addItemToCart(bestMatch.id, price, null);
+                speakInTelugu(`${bestMatch.name} యాడ్ చేశాను`, `Added ${bestMatch.name}`);
+            } else {
+                speakInTelugu("ఆ ఐటమ్ దొరకలేదు", `I heard ${keyword}, but couldn't find that item.`);
+            }
+        }
+
+        function resetSilenceTimer() {
+            if (silenceTimer) clearTimeout(silenceTimer);
+            silenceTimer = setTimeout(() => {
+                if (assistantState === 'active') {
+                    setAssistantState('standby');
+                    // Silent transition
+                }
+            }, 8000); // 8 seconds active window
+        }
+
+        function speakInTelugu(teluguText, fallbackEnglish) {
+            if (synth.speaking) return;
+
+            // Prefer Telugu if available, else English
+            let textToSpeak = fallbackEnglish;
+            // Simple heuristic: if we have Telugu text 
+            if (teluguText) textToSpeak = teluguText;
+
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+            const voices = synth.getVoices();
+            // Try to find a Telugu voice
+            const teVoice = voices.find(v => v.lang.includes('te'));
+            // Or an Indian English voice
+            const inVoice = voices.find(v => v.lang.includes('en-IN'));
+
+            if (teVoice && teluguText) {
+                utterance.voice = teVoice;
+                utterance.lang = 'te-IN';
+            } else if (inVoice) {
+                utterance.voice = inVoice;
+                // If speaking Telugu text with English voice, it might sound funny, but fallback English is safer
+                if (!teVoice) utterance.text = fallbackEnglish;
+            }
+
+            utterance.rate = 0.9;
+            synth.speak(utterance);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            dom.cancelDateBtn.addEventListener('click', closeDatePickerModal);
+            dom.confirmDateBtn.addEventListener('click', () => {
+                const selectedDate = dom.modalDeliveryDateInput.value;
+                if (!selectedDate) {
+                    alert('Please select a delivery date.');
+                    return;
+                }
+                closeDatePickerModal();
+                processOrder(selectedDate);
+            });
+
+            dom.negotiateContinueBtn.addEventListener('click', () => {
+                closeNegotiationPromptModal();
+                openDatePickerModal();
+            });
+            dom.negotiateStartBtn.addEventListener('click', openNegotiationAdjustModal);
+            dom.negotiateCancelBtn.addEventListener('click', closeNegotiationAdjustModal);
+            dom.negotiationAdjustmentAmount.addEventListener('input', updateNegotiationNewTotal);
+            dom.negotiateConfirmBtn.addEventListener('click', processNegotiationAdjustment);
+
+            dom.historyDetailCloseBtn.addEventListener('click', () => {
+                dom.historyDetailModal.classList.add('hidden');
+            });
+
+            renderServices();
+
+            // Initialize voice assistant on load (inactive)
+            // Need user interaction first usually, handled by button click
+        });
+        /* ============================
+   VITRA NEURAL VOICE ASSISTANT
+   SAFE ADD-ON (NO OLD CODE TOUCHED)
+============================ */
+
+        let vitraRecognition;
+        let vitraListening = false;
+
+        function initVitra() {
+            const SpeechRecognition =
+                window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+                alert("Voice Assistant not supported in this browser");
+                return;
+            }
+
+            vitraRecognition = new SpeechRecognition();
+            vitraRecognition.lang = "en-IN";
+            vitraRecognition.continuous = false;
+            vitraRecognition.interimResults = false;
+
+            vitraRecognition.onstart = () => {
+                vitraListening = true;
+                setVitraState("active", "Listening...");
+            };
+
+            vitraRecognition.onend = () => {
+                vitraListening = false;
+                setVitraState("standby", "Tap to speak");
+            };
+
+            vitraRecognition.onerror = (e) => {
+                console.error("Vitra error:", e);
+                setVitraState("standby", "Mic error");
+            };
+
+            vitraRecognition.onresult = (event) => {
+                const text = event.results[0][0].transcript.toLowerCase();
+                console.log("Vitra heard:", text);
+                handleVitraCommand(text);
+            };
+        }
+
+        function toggleVitraAssistant() {
+            if (!vitraRecognition) initVitra();
+            if (!vitraRecognition) return;
+
+            if (!vitraListening) {
+                vitraRecognition.start();
+            } else {
+                vitraRecognition.stop();
+            }
+        }
+
+        function setVitraState(state, message) {
+            const btn = document.getElementById("voice-assistant-btn");
+            const tooltip = document.getElementById("voice-status-tooltip");
+
+            btn.classList.remove("state-standby", "state-active");
+            btn.classList.add(`state-${state}`);
+
+            tooltip.textContent = message;
+            tooltip.classList.add("visible");
+            setTimeout(() => tooltip.classList.remove("visible"), 2000);
+        }
+
+        function handleVitraCommand(text) {
+
+            // NAVIGATION
+            if (text.includes("back")) {
+                goBack();
+                return;
+            }
+
+            if (text.includes("home")) {
+                showScreen(0);
+                return;
+            }
+
+            // SERVICE SELECTION
+            if (text.includes("wash and iron")) {
+                selectService("wash-iron");
+                return;
+            }
+
+            if (text.includes("wash and fold")) {
+                selectService("wash-fold");
+                return;
+            }
+
+            if (text.includes("steam")) {
+                selectService("steam-iron");
+                return;
+            }
+
+            if (text.includes("dry clean")) {
+                selectService("dry-clean");
+                return;
+            }
+
+            // CATEGORY SELECTION (SAFE MATCH)
+            for (const cId in servicesData[currentService]?.categories || {}) {
+                const cat = servicesData[currentService].categories[cId];
+                if (text.includes(cat.name.toLowerCase())) {
+                    selectCategory(cId);
+                    return;
+                }
+            }
+
+            speakVitra("Sorry, I didn’t understand. Please try again.");
+        }
+
+        function speakVitra(message) {
+            const msg = new SpeechSynthesisUtterance(message);
+            msg.lang = "en-IN";
+            speechSynthesis.speak(msg);
+        }
+    </script>
+</body>
+
+</html>
